@@ -1,0 +1,6 @@
+target/
+*.log
+apps/desktop/smoke*.png
+apps/desktop/page-*.png
+apps/desktop/tree-*.json
+dist/

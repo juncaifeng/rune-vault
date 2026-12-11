@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Rune 是 git 依赖，用 git CLI 拉取比 libgit2 稳
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  # runner 没有桌面/输入法，快照模式关掉真实窗口
+  PASSWD_HEADLESS: "1"
+
+defaults:
+  run:
+    working-directory: apps/desktop
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  lock:
+    name: Cargo.lock is current
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+      - run: cargo metadata --locked --format-version 1 > /dev/null
+
+  build-test:
+    name: Windows build + clippy + tests
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+      - run: cargo check --locked
+      - run: cargo clippy --locked --all-targets
+      - run: cargo test --locked
+
+  smoke:
+    name: Windows render smoke + element tree
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+      - name: Render snapshots and assert element tree
+        working-directory: .
+        run: pwsh -File ./scripts/verify.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vault-snapshots
+          path: |
+            apps/desktop/*.png
+            apps/desktop/tree-*.json
+          retention-days: 14
+
+  release:
+    name: Package Windows release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-test, smoke]
+    runs-on: windows-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+      - name: Build
+        run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/rune-vault.exe dist/
+          Copy-Item -Recurse assets dist/assets
+          Copy-Item README.md dist/README.md
+          Compress-Archive -Path dist/* -DestinationPath "rune-vault-${{ github.ref_name }}-windows.zip"
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" "rune-vault-${{ github.ref_name }}-windows.zip" --title "Rune Vault ${{ github.ref_name }}" --generate-notes

@@ -1,0 +1,22 @@
+name: Feature request
+description: 提出一个产品建议
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的问题
+      description: 先讲场景，再讲方案
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望的解法
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: 是否符合产品原则
+      options:
+        - label: 不引入云依赖或遥测
+        - label: 不破坏单文件、可备份的数据形态
