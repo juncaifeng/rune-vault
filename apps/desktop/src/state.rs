@@ -900,6 +900,24 @@ impl State {
         });
     }
 
+    /// 在资源管理器里定位库文件所在目录：备份与迁移的入口。
+    pub fn reveal_vault_folder(&mut self) {
+        let dir = self
+            .vault_path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| self.vault_path.clone());
+        #[cfg(windows)]
+        {
+            let _ = std::process::Command::new("explorer").arg(&dir).spawn();
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = &dir;
+        }
+        self.status = format!("库文件目录：{}", dir.display());
+    }
+
     pub fn start_new_item(&mut self) {
         self.editor = Some(EditorState::new());
     }

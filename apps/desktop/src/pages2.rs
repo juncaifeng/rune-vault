@@ -241,6 +241,13 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
         .fill(t.card)
         .child(section("设置", t))
         .child(line(s.status.as_str(), t))
+        .child(line("数据与备份", t))
+        .child(line(&format!("库文件：{}", s.vault_path.display()), t))
+        .child(
+            Button::new("打开所在文件夹")
+                .on_press(|s: &mut State| s.reveal_vault_folder())
+                .build(k),
+        )
         .child(line("修改主密码", t))
         .child(
             Field::new()

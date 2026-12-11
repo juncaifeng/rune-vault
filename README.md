@@ -27,6 +27,7 @@ Rune Vault 的取舍很直接：
 - **TOTP**：内置验证码，支持导入 `otpauth://` URI
 - **查找**：全文搜索、分类与标签筛选
 - **锁定**：手动锁定、启动即锁、退出确认
+- **备份**：设置页显示库文件路径，一键打开所在文件夹
 - **浏览器联动**：Native Messaging host，可被本机扩展调用
 - **无账号、无网络依赖**：默认不发起任何外部请求
 
@@ -87,6 +88,7 @@ cargo run --locked
 - [PRD（v0.3）](docs/PRD.md)
 - [路线图](docs/ROADMAP.md)
 - [架构说明](docs/ARCHITECTURE.md)
+- [发布流程](docs/RELEASE.md)
 - [贡献指南](CONTRIBUTING.md)
 
 ## 许可
