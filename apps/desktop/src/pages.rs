@@ -17,7 +17,7 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                 .radius(6.0)
                 .fill(tok::accent(0, false)),
         )
-        .child(text("Passwd").font(type_::BODY).color(t.text));
+        .child(text("Rune Vault").font(type_::BODY).color(t.text));
 
     // 导航、分类、标签全部放进可滚动区域：窗口矮时标签再多也不会被裁掉。
     let mut body = col()
@@ -1601,10 +1601,14 @@ pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
                         .w_full()
                         .h_full()
                         .center()
-                        .child(text("P").font(type_::LABEL).color(t.text)),
+                        .child(text("R").font(type_::LABEL).color(t.text)),
                 ),
         )
-        .child(text("Passwd").font(type_::LABEL).color(t.text_secondary))
+        .child(
+            text("Rune Vault")
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        )
         .child(el().grow(1.0))
         .child(
             Button::new("锁定")
