@@ -33,7 +33,11 @@ Rune Vault 的取舍很直接：
 
 ## 截图
 
-构建后运行 `pwsh -File scripts/verify.ps1`，会在 `apps/desktop` 生成 5 张真实渲染截图；CI 每次 push 都会重新生成并作为 artifact 上传。
+![条目列表](docs/screenshots/list.png)
+
+![条目详情](docs/screenshots/detail.png)
+
+以上截图由 CI 在 `windows-latest` 上真实渲染并断言元素树，每次 push 重新生成；也可在 Actions 的 `vault-snapshots` artifact 下载全部 5 张。
 
 ## 快捷键
 
