@@ -208,9 +208,13 @@ pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
                         .radius(13.0)
                         .fill(tok::accent(0, false)),
                 )
-                .child(text("创建 Passwd 密码库").font(type_::TITLE).color(t.text))
                 .child(
-                    text("主密码只保存在你的记忆里，忘记后可用恢复助记词解锁")
+                    text("创建 Rune Vault 密码库")
+                        .font(type_::TITLE)
+                        .color(t.text),
+                )
+                .child(
+                    text("主密码只存在你的记忆里；库文件是本地一个加密文件，备份就是复制它")
                         .font(type_::LABEL)
                         .color(t.text_secondary),
                 ),
@@ -396,7 +400,7 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                 .child(
                     TextInput::new(&s.search_edit)
                         .width(Some(176.0))
-                        .placeholder("搜索标题 / 用户名 / 网址")
+                        .placeholder("搜索（Ctrl+K）")
                         .on_edit(|s: &mut State| &mut s.search_edit)
                         .build(k),
                 )

@@ -1,4 +1,4 @@
-//! Passwd 桌面端 —— Rune 版完整产品（条目 / TOTP / 审计 / 设置 / 类型 / 恢复）。
+//! Rune Vault 桌面端：条目 / TOTP / 审计 / 设置 / 类型 / 恢复。
 #![forbid(unsafe_code)]
 
 mod favicon;
@@ -186,7 +186,7 @@ fn main() {
     let spec = AppSpec::<State> {
         setup: Some(setup),
         poll: Some(poll),
-        ..AppSpec::new("Passwd", (1100.0, 700.0), State::new, view)
+        ..AppSpec::new("Rune Vault", (1100.0, 700.0), State::new, view)
     };
 
     if std::env::var("PASSWD_HEADLESS").is_ok() {
@@ -202,7 +202,7 @@ fn main() {
 
     let tray = Tray::new(
         TraySpec::new("com.runevault.app", "Rune Vault", tray_icon())
-            .tooltip("Passwd 密码管理")
+            .tooltip("Rune Vault · 本地凭据管理器")
             .menu(vec![
                 TrayItem::action("show", "显示主窗口"),
                 TrayItem::action("lock", "锁定密码库"),

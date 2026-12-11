@@ -34,6 +34,15 @@ Rune Vault 的取舍很直接：
 
 构建后运行 `pwsh -File scripts/verify.ps1`，会在 `apps/desktop` 生成 5 张真实渲染截图；CI 每次 push 都会重新生成并作为 artifact 上传。
 
+## 快捷键
+
+| 快捷键 | 动作 |
+|---|---|
+| `Ctrl+K` | 聚焦搜索并全选 |
+| `Ctrl+N` | 新建条目 |
+| `Ctrl+L` | 立即锁定 |
+| `Esc` | 关闭菜单 / 返回 |
+
 ## 快速开始
 
 要求：Windows 10/11、Rust 1.99+、Visual Studio Build Tools。
@@ -61,6 +70,8 @@ cargo run --locked
 | `Windows render smoke` | 真实渲染 5 张截图，可访问性树断言命中关键控件 |
 | `Package Windows release` | 打 tag 后自动产出 Windows zip 并发布 Release |
 
+本地一条命令复现：`pwsh -File scripts/ci-local.ps1`。
+
 ## 安全模型
 
 详见 [SECURITY.md](SECURITY.md)。要点：
@@ -75,6 +86,7 @@ cargo run --locked
 - [产品定义](docs/PRODUCT.md)
 - [PRD（v0.3）](docs/PRD.md)
 - [路线图](docs/ROADMAP.md)
+- [架构说明](docs/ARCHITECTURE.md)
 - [贡献指南](CONTRIBUTING.md)
 
 ## 许可
