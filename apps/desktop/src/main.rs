@@ -13,8 +13,8 @@ use std::sync::Arc;
 use passwd_core::native_messaging::{self, NmState};
 use rune::tok::{self};
 use rune::{
-    col, el, text, App, AppSpec, CloseResponse, Cx, El, Tray, TrayEvent, TrayIcon, TrayItem,
-    TraySpec, Tx,
+    col, el, text, App, AppSpec, CloseResponse, Cx, El, KeyEvent, Tray, TrayEvent, TrayIcon,
+    TrayItem, TraySpec, Tx,
 };
 use rune_kit::{context_menu, root, Kit, MenuItem};
 
@@ -58,23 +58,17 @@ fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
 /// - Ctrl+N 新建条目
 /// - Ctrl+L 立即锁定
 fn on_key(s: &mut State, e: &KeyEvent, _tx: &mut Tx) -> bool {
-    if !e.mods.primary() || e.mods.alt {
-        return false;
-    }
-    let Key::Text(t) = &e.key else {
-        return false;
-    };
-    if t.eq_ignore_ascii_case("k") {
+    if e.is_command('k') {
         s.search_edit.focused = true;
         s.search_edit.anchor = 0;
         s.search_edit.focus = s.search_edit.text.len();
         return true;
     }
-    if t.eq_ignore_ascii_case("n") {
+    if e.is_command('n') {
         s.start_new_item();
         return true;
     }
-    if t.eq_ignore_ascii_case("l") {
+    if e.is_command('l') {
         s.lock();
         return true;
     }
