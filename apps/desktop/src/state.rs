@@ -49,7 +49,10 @@ pub enum Msg {
     Synced(String),
     Restored(String),
     /// 后台线程拉到的 favicon 原始字节（空 = 拉取失败）。
-    Favicon { key: String, bytes: Vec<u8> },
+    Favicon {
+        key: String,
+        bytes: Vec<u8>,
+    },
 }
 
 /// 分类拖拽排序的进行中状态。
@@ -307,7 +310,11 @@ impl SyncForm {
                 password: self.b.text.clone(),
                 base_dir: {
                     let v = self.c.text.trim();
-                    if v.is_empty() { "passwd-sync".to_string() } else { v.to_string() }
+                    if v.is_empty() {
+                        "passwd-sync".to_string()
+                    } else {
+                        v.to_string()
+                    }
                 },
             })
         } else {
@@ -317,7 +324,11 @@ impl SyncForm {
                 repo: self.c.text.trim().to_string(),
                 branch: {
                     let v = self.d.text.trim();
-                    if v.is_empty() { "main".to_string() } else { v.to_string() }
+                    if v.is_empty() {
+                        "main".to_string()
+                    } else {
+                        v.to_string()
+                    }
                 },
                 sub_dir: "passwd-sync".to_string(),
             })
@@ -474,7 +485,12 @@ impl State {
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
             let password = std::env::var("PASSWD_MASTER_PASSWORD").unwrap_or_default();
-            if let Msg::Loaded { items, categories, tags } = load_all(&s.vault_path, &password, &s.vault) {
+            if let Msg::Loaded {
+                items,
+                categories,
+                tags,
+            } = load_all(&s.vault_path, &password, &s.vault)
+            {
                 s.status = format!("已解锁，共 {} 条", items.len());
                 s.items = items;
                 s.categories = categories;
@@ -494,7 +510,13 @@ impl State {
                     .as_deref()
                     .and_then(|t| s.items.iter().find(|i| i.title.contains(t)))
                     .map(|i| i.id.clone())
-                    .or_else(|| if select_first { s.items.first().map(|i| i.id.clone()) } else { None });
+                    .or_else(|| {
+                        if select_first {
+                            s.items.first().map(|i| i.id.clone())
+                        } else {
+                            None
+                        }
+                    });
                 if let Some(id) = target {
                     {
                         s.selected = Some(id.clone());
@@ -578,7 +600,9 @@ impl State {
     }
 
     fn spawn<F: FnOnce() -> Msg + Send + 'static>(&self, name: &str, f: F) {
-        let Some(waker) = self.waker.clone() else { return };
+        let Some(waker) = self.waker.clone() else {
+            return;
+        };
         let inbox = Arc::clone(&self.inbox);
         let _ = rune::task::spawn(name, move || {
             let msg = f();
@@ -661,7 +685,9 @@ impl State {
 
     /// 按 30pt 步长与相邻同级分类换位；仅拖动自定义分类时调用。
     pub fn drag_cat(&mut self, dy: f32) {
-        let Some(drag) = self.cat_drag.as_mut() else { return };
+        let Some(drag) = self.cat_drag.as_mut() else {
+            return;
+        };
         const STEP: f32 = 16.0;
         let delta = dy - drag.base_dy;
         if delta.abs() < STEP {
@@ -680,7 +706,9 @@ impl State {
 
     /// 结束拖拽：未取消且有移动时把顺序写回 vault。
     pub fn end_cat_drag(&mut self, cancelled: bool) {
-        let Some(drag) = self.cat_drag.take() else { return };
+        let Some(drag) = self.cat_drag.take() else {
+            return;
+        };
         if cancelled || !drag.moved {
             return;
         }
@@ -787,7 +815,11 @@ impl State {
             if let Ok(mut slot) = vault.lock() {
                 *slot = Some(v);
             }
-            Msg::Loaded { items, categories, tags }
+            Msg::Loaded {
+                items,
+                categories,
+                tags,
+            }
         });
     }
 
@@ -809,8 +841,12 @@ impl State {
         self.status = "正在读取…".to_string();
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-refresh", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.list_items() {
                 Ok(items) => Msg::Loaded {
                     tags: collect_tags(&items),
@@ -850,8 +886,12 @@ impl State {
         self.note_revealed.clear();
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-detail", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.get_item(&id) {
                 Ok(Some(item)) => Msg::Detail(item),
                 Ok(None) => Msg::Error("条目不存在".into()),
@@ -936,7 +976,9 @@ impl State {
     }
 
     pub fn save_editor(&mut self) {
-        let Some(editor) = self.editor.take() else { return };
+        let Some(editor) = self.editor.take() else {
+            return;
+        };
         let defs = self.type_defs(&editor.type_id);
         let item = editor.to_item(&defs);
         if item.title.trim().is_empty() {
@@ -947,9 +989,17 @@ impl State {
         let is_new = editor.id.is_none();
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-save", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
-            let result = if is_new { v.add_item(item) } else { v.update_item(item).map(|_| String::new()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
+            let result = if is_new {
+                v.add_item(item)
+            } else {
+                v.update_item(item).map(|_| String::new())
+            };
             match result {
                 Ok(_) => match v.list_items() {
                     Ok(items) => Msg::Loaded {
@@ -967,8 +1017,12 @@ impl State {
     pub fn delete_item(&mut self, id: String) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-delete", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.delete_item(&id) {
                 Ok(()) => Msg::Deleted(id),
                 Err(e) => Msg::Error(format!("删除失败: {e}")),
@@ -978,7 +1032,9 @@ impl State {
 
     /// 详情页：切换收藏。
     pub fn toggle_favorite(&mut self) {
-        let Some(mut item) = self.detail.clone() else { return };
+        let Some(mut item) = self.detail.clone() else {
+            return;
+        };
         item.favorite = !item.favorite;
         self.selected = Some(item.id.clone());
         self.update_item_async(item);
@@ -991,7 +1047,9 @@ impl State {
             return;
         }
         self.tag_edit.clear();
-        let Some(mut item) = self.detail.clone() else { return };
+        let Some(mut item) = self.detail.clone() else {
+            return;
+        };
         let tags = item.tags.get_or_insert_with(Vec::new);
         if tags.iter().any(|x| x == &tag) {
             return;
@@ -1003,7 +1061,9 @@ impl State {
 
     /// 详情页：移除标签。
     pub fn remove_tag(&mut self, tag: &str) {
-        let Some(mut item) = self.detail.clone() else { return };
+        let Some(mut item) = self.detail.clone() else {
+            return;
+        };
         let empty = item
             .tags
             .as_mut()
@@ -1028,7 +1088,9 @@ impl State {
 
     /// 编辑器备注工具栏：把 Markdown 标记插到光标/选区处。
     pub fn insert_editor_note_snippet(&mut self, before: &str, after: &str) {
-        let Some(edit) = self.editor.as_mut() else { return };
+        let Some(edit) = self.editor.as_mut() else {
+            return;
+        };
         let selected = edit.notes.selected().to_string();
         let text = if selected.is_empty() {
             format!("{before}{after}")
@@ -1064,12 +1126,18 @@ impl State {
         if note.is_empty() {
             return;
         }
-        let Some(id) = self.selected.clone() else { return };
+        let Some(id) = self.selected.clone() else {
+            return;
+        };
         self.note_edit.clear();
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-quick-note", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.add_quick_note(&id, &note, "刚刚") {
                 return Msg::Error(format!("追加备注失败: {e}"));
             }
@@ -1088,8 +1156,12 @@ impl State {
     fn update_item_async(&mut self, item: Item) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-update-item", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.update_item(item) {
                 return Msg::Error(format!("更新失败: {e}"));
             }
@@ -1108,8 +1180,12 @@ impl State {
     pub fn load_totp(&mut self) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-totp", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.list_totp() {
                 Ok(entries) => Msg::Totp(entries),
                 Err(e) => Msg::Error(format!("读取 TOTP 失败: {e}")),
@@ -1120,8 +1196,12 @@ impl State {
     pub fn refresh_totp_codes(&mut self) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-totp-codes", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             let mut codes = Vec::new();
             if let Ok(entries) = v.list_totp() {
                 for e in entries {
@@ -1135,7 +1215,9 @@ impl State {
     }
 
     pub fn add_totp(&mut self) {
-        let Some(form) = self.totp_form.take() else { return };
+        let Some(form) = self.totp_form.take() else {
+            return;
+        };
         let entry = TotpEntry {
             id: String::new(),
             issuer: form.issuer.text.trim().to_string(),
@@ -1154,8 +1236,12 @@ impl State {
         };
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-totp-add", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.add_totp(entry) {
                 return Msg::Error(format!("添加失败: {e}"));
             }
@@ -1169,8 +1255,12 @@ impl State {
     pub fn delete_totp(&mut self, id: String) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-totp-del", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.delete_totp(&id) {
                 return Msg::Error(format!("删除失败: {e}"));
             }
@@ -1185,8 +1275,12 @@ impl State {
     pub fn load_audit(&mut self) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-audit", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.security_audit() {
                 Ok(report) => Msg::Audit(Box::new(report)),
                 Err(e) => Msg::Error(format!("审计失败: {e}")),
@@ -1197,8 +1291,12 @@ impl State {
     pub fn load_types(&mut self) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-types", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.list_custom_types_with_counts() {
                 Ok(types) => Msg::Types(types),
                 Err(e) => Msg::Error(format!("读取类型失败: {e}")),
@@ -1209,8 +1307,12 @@ impl State {
     pub fn delete_type(&mut self, id: String) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-type-del", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.delete_custom_type(&id) {
                 return Msg::Error(format!("删除类型失败: {e}"));
             }
@@ -1231,8 +1333,12 @@ impl State {
         }
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-chpw", move || {
-            let Ok(mut guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_mut() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(mut guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_mut() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.change_master_password(&old, &new) {
                 Ok(()) => Msg::Error("主密码已修改".to_string()),
                 Err(e) => Msg::Error(format!("修改失败: {e}")),
@@ -1261,8 +1367,12 @@ impl State {
                 Ok(s) => s,
                 Err(e) => return Msg::Error(format!("配置错误: {e}")),
             };
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             match v.sync_with_cloud(storage.as_ref()) {
                 Ok(stats) => Msg::Synced(format!(
                     "同步完成：上传 {} / 下载 {} / 应用 {}",
@@ -1275,12 +1385,14 @@ impl State {
 
     pub fn test_sync(&mut self) {
         let config = self.sync_form.config();
-        self.spawn("passwd-sync-test", move || match cloud::create_storage(&config) {
-            Ok(s) => match s.test_connection() {
-                Ok(()) => Msg::Error("连接成功".to_string()),
-                Err(e) => Msg::Error(format!("连接失败: {e}")),
-            },
-            Err(e) => Msg::Error(format!("配置错误: {e}")),
+        self.spawn("passwd-sync-test", move || {
+            match cloud::create_storage(&config) {
+                Ok(s) => match s.test_connection() {
+                    Ok(()) => Msg::Error("连接成功".to_string()),
+                    Err(e) => Msg::Error(format!("连接失败: {e}")),
+                },
+                Err(e) => Msg::Error(format!("配置错误: {e}")),
+            }
         });
     }
 
@@ -1351,14 +1463,12 @@ impl State {
             .parent()
             .map(|p| p.to_path_buf())
             .unwrap_or_else(|| PathBuf::from("."));
-        self.spawn("passwd-nm", move || {
-            match std::env::current_exe() {
-                Ok(exe) => match crate::nm::register(&data_dir, &exe, &ids, true, true) {
-                    Ok(json) => Msg::Nm(format!("已注册：{}", json.display())),
-                    Err(e) => Msg::Nm(format!("注册失败：{e}")),
-                },
-                Err(e) => Msg::Nm(format!("无法获取 EXE 路径：{e}")),
-            }
+        self.spawn("passwd-nm", move || match std::env::current_exe() {
+            Ok(exe) => match crate::nm::register(&data_dir, &exe, &ids, true, true) {
+                Ok(json) => Msg::Nm(format!("已注册：{}", json.display())),
+                Err(e) => Msg::Nm(format!("注册失败：{e}")),
+            },
+            Err(e) => Msg::Nm(format!("无法获取 EXE 路径：{e}")),
         });
     }
 
@@ -1393,8 +1503,12 @@ impl State {
         self.new_category_edit.replace_text("");
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-cat-add", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.create_category(&name, None, None, false) {
                 return Msg::Error(format!("添加分类失败: {e}"));
             }
@@ -1427,7 +1541,14 @@ impl State {
 
     /// 循环切换字段类型。
     pub fn cycle_field_type(&mut self, i: usize) {
-        const TYPES: &[&str] = &["TEXT", "PASSWORD", "SECRET", "URL", "MULTISELECT", "BOOLEAN"];
+        const TYPES: &[&str] = &[
+            "TEXT",
+            "PASSWORD",
+            "SECRET",
+            "URL",
+            "MULTISELECT",
+            "BOOLEAN",
+        ];
         if let Some(edit) = self.type_edit.as_mut() {
             if let Some(f) = edit.fields.get_mut(i) {
                 let pos = TYPES.iter().position(|t| *t == f.ty).unwrap_or(0);
@@ -1472,7 +1593,9 @@ impl State {
 
     /// 保存自定义类型（新建或更新）。
     pub fn save_type(&mut self) {
-        let Some(edit) = self.type_edit.take() else { return };
+        let Some(edit) = self.type_edit.take() else {
+            return;
+        };
         let name = edit.name.text.trim().to_string();
         if name.is_empty() {
             self.status = "类型名不能为空".to_string();
@@ -1509,8 +1632,12 @@ impl State {
         };
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-type-save", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             let res = if is_new {
                 v.create_custom_type(ct)
             } else {
@@ -1530,8 +1657,12 @@ impl State {
     pub fn delete_category(&mut self, id: String) {
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-cat-del", move || {
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.delete_category(&id) {
                 return Msg::Error(format!("删除分类失败: {e}"));
             }
@@ -1569,7 +1700,11 @@ d={}
         let mut lines = vec![
             format!("vault: {}", self.vault_path.display()),
             format!("大小: {} KB", size / 1024),
-            format!("条目: {} · 分类: {}", self.items.len(), self.categories.len()),
+            format!(
+                "条目: {} · 分类: {}",
+                self.items.len(),
+                self.categories.len()
+            ),
         ];
         if let Ok(guard) = self.vault.lock() {
             if let Some(v) = guard.as_ref() {
@@ -1597,8 +1732,12 @@ d={}
                 Ok(e) => e,
                 Err(e) => return Msg::Error(format!("URI 解析失败: {e}")),
             };
-            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
-            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let Ok(guard) = vault.lock() else {
+                return Msg::Error("密码库忙".into());
+            };
+            let Some(v) = guard.as_ref() else {
+                return Msg::Error("尚未解锁".into());
+            };
             if let Err(e) = v.add_totp(entry) {
                 return Msg::Error(format!("导入失败: {e}"));
             }
@@ -1613,12 +1752,26 @@ d={}
 /// 密码强度标签（长度 + 字符类别）。
 pub fn password_strength(p: &str) -> &'static str {
     let mut classes = 0;
-    if p.chars().any(|c| c.is_lowercase()) { classes += 1; }
-    if p.chars().any(|c| c.is_uppercase()) { classes += 1; }
-    if p.chars().any(|c| c.is_ascii_digit()) { classes += 1; }
-    if p.chars().any(|c| !c.is_alphanumeric()) { classes += 1; }
+    if p.chars().any(|c| c.is_lowercase()) {
+        classes += 1;
+    }
+    if p.chars().any(|c| c.is_uppercase()) {
+        classes += 1;
+    }
+    if p.chars().any(|c| c.is_ascii_digit()) {
+        classes += 1;
+    }
+    if p.chars().any(|c| !c.is_alphanumeric()) {
+        classes += 1;
+    }
     let score = p.len() + classes * 4;
-    if score >= 24 { "强" } else if score >= 16 { "中" } else { "弱" }
+    if score >= 24 {
+        "强"
+    } else if score >= 16 {
+        "中"
+    } else {
+        "弱"
+    }
 }
 
 pub fn close_path(vault_path: &Path) -> PathBuf {
@@ -1691,7 +1844,11 @@ fn load_all(path: &Path, password: &str, vault_slot: &VaultSlot) -> Msg {
     if let Ok(mut slot) = vault_slot.lock() {
         *slot = Some(v);
     }
-    Msg::Loaded { items, categories, tags }
+    Msg::Loaded {
+        items,
+        categories,
+        tags,
+    }
 }
 
 /// vault.db 及其 WAL/SHM 的 mtime。
@@ -1735,7 +1892,11 @@ pub fn spawn_vault_watcher(
 pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
     s.busy = false;
     match msg {
-        Msg::Loaded { items, categories, tags } => {
+        Msg::Loaded {
+            items,
+            categories,
+            tags,
+        } => {
             s.status = format!("已解锁，共 {} 条", items.len());
             s.items = items;
             s.categories = categories;
@@ -1905,20 +2066,14 @@ mod tests {
             cat("child2", Some("a"), false),
         ];
         assert!(move_category(&mut cats, "a", true));
-        assert_eq!(
-            ids(&cats),
-            ["login", "b", "a", "c", "child", "child2"]
-        );
+        assert_eq!(ids(&cats), ["login", "b", "a", "c", "child", "child2"]);
         // 不能越过系统分类
         assert!(!move_category(&mut cats, "b", false));
         // 顶级分类不会跨过别的父级的子分类
         assert!(!move_category(&mut cats, "c", true));
         // 子分类只在兄弟之间移动
         assert!(move_category(&mut cats, "child2", false));
-        assert_eq!(
-            ids(&cats),
-            ["login", "b", "a", "c", "child2", "child"]
-        );
+        assert_eq!(ids(&cats), ["login", "b", "a", "c", "child2", "child"]);
         // 已经到了最后
         assert!(!move_category(&mut cats, "c", true));
     }

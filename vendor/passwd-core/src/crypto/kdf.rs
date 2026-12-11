@@ -1,4 +1,4 @@
-use argon2::{Argon2, Algorithm, Version, Params};
+use argon2::{Algorithm, Argon2, Params, Version};
 use rand::RngCore;
 
 /// Argon2id 参数
@@ -35,7 +35,12 @@ pub fn derive_key(password: &[u8], params: &KdfParams) -> Result<[u8; KEY_LEN], 
     let argon2 = Argon2::new(
         Algorithm::Argon2id,
         Version::V0x13,
-        Params::new(params.memory_cost, params.time_cost, params.parallelism, Some(KEY_LEN))?,
+        Params::new(
+            params.memory_cost,
+            params.time_cost,
+            params.parallelism,
+            Some(KEY_LEN),
+        )?,
     );
     let mut key = [0u8; KEY_LEN];
     argon2.hash_password_into(password, &params.salt, &mut key)?;
@@ -84,8 +89,18 @@ mod tests {
         let salt1 = vec![0u8; SALT_LEN];
         let mut salt2 = vec![0u8; SALT_LEN];
         salt2[0] = 1;
-        let params1 = KdfParams { time_cost: 1, memory_cost: 4096, parallelism: 1, salt: salt1 };
-        let params2 = KdfParams { time_cost: 1, memory_cost: 4096, parallelism: 1, salt: salt2 };
+        let params1 = KdfParams {
+            time_cost: 1,
+            memory_cost: 4096,
+            parallelism: 1,
+            salt: salt1,
+        };
+        let params2 = KdfParams {
+            time_cost: 1,
+            memory_cost: 4096,
+            parallelism: 1,
+            salt: salt2,
+        };
         let key1 = derive_key(b"password123", &params1).unwrap();
         let key2 = derive_key(b"password123", &params2).unwrap();
         assert_ne!(key1, key2);

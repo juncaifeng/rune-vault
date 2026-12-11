@@ -1,10 +1,11 @@
 use chacha20poly1305::{
-    ChaCha20Poly1305, KeyInit, Nonce, aead::{Aead, OsRng, AeadCore},
+    aead::{Aead, AeadCore, OsRng},
+    ChaCha20Poly1305, KeyInit, Nonce,
 };
 use rand::RngCore;
 
 pub const NONCE_LEN: usize = 12; // 96-bit nonce for ChaCha20-Poly1305
-pub const TAG_LEN: usize = 16;   // Poly1305 auth tag
+pub const TAG_LEN: usize = 16; // Poly1305 auth tag
 
 /// 加密结果: nonce + ciphertext (含 auth tag)
 pub fn encrypt(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>, chacha20poly1305::Error> {

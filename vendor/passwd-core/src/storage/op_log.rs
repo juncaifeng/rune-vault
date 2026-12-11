@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::crypto::cipher;
-use crate::storage::item_repo::Item;
 use crate::storage::category_repo::Category;
+use crate::storage::item_repo::Item;
 
 /// 操作类型
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -263,21 +263,14 @@ pub fn list_ops_since(conn: &Connection, since_ts: i64) -> Result<Vec<OpLogEntry
 
 /// 获取最新的 op timestamp（用于同步时记录 last_synced_ts）
 pub fn get_max_timestamp(conn: &Connection) -> Result<i64, Error> {
-    let ts: Option<i64> = conn.query_row(
-        "SELECT MAX(timestamp) FROM op_log",
-        [],
-        |row| row.get(0),
-    )?;
+    let ts: Option<i64> =
+        conn.query_row("SELECT MAX(timestamp) FROM op_log", [], |row| row.get(0))?;
     Ok(ts.unwrap_or(0))
 }
 
 /// 获取最大的 seq
 pub fn get_max_seq(conn: &Connection) -> Result<i64, Error> {
-    let seq: Option<i64> = conn.query_row(
-        "SELECT MAX(seq) FROM op_log",
-        [],
-        |row| row.get(0),
-    )?;
+    let seq: Option<i64> = conn.query_row("SELECT MAX(seq) FROM op_log", [], |row| row.get(0))?;
     Ok(seq.unwrap_or(0))
 }
 
@@ -287,8 +280,12 @@ pub fn mark_synced(conn: &Connection, op_ids: &[String]) -> Result<(), Error> {
         return Ok(());
     }
     let placeholders = op_ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
-    let sql = format!("UPDATE op_log SET synced = 1 WHERE op_id IN ({})", placeholders);
-    let params: Vec<&dyn rusqlite::ToSql> = op_ids.iter().map(|s| s as &dyn rusqlite::ToSql).collect();
+    let sql = format!(
+        "UPDATE op_log SET synced = 1 WHERE op_id IN ({})",
+        placeholders
+    );
+    let params: Vec<&dyn rusqlite::ToSql> =
+        op_ids.iter().map(|s| s as &dyn rusqlite::ToSql).collect();
     conn.execute(&sql, params.as_slice())?;
     Ok(())
 }

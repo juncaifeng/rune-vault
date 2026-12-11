@@ -1,5 +1,8 @@
+use crate::crypto::{
+    kdf,
+    keyslot::{KeySlot, KeySlotCollection, SlotType},
+};
 use rusqlite::{params, Connection};
-use crate::crypto::{kdf, keyslot::{KeySlotCollection, KeySlot, SlotType}};
 
 pub fn save_keyslots(conn: &Connection, collection: &KeySlotCollection) -> Result<(), Error> {
     // 清空旧密钥槽
@@ -81,21 +84,26 @@ mod tests {
         let loaded = load_keyslots(db.conn()).unwrap();
 
         assert_eq!(loaded.slots.len(), 1);
-        let key = loaded.unlock_with_master_password(b"test-password").unwrap();
+        let key = loaded
+            .unlock_with_master_password(b"test-password")
+            .unwrap();
         assert_eq!(key.len(), 32);
     }
 
     #[test]
     fn test_save_and_load_with_recovery() {
         let db = Database::in_memory().unwrap();
-        let (collection, mnemonic) = KeySlotCollection::new_with_master_and_recovery(b"test-password").unwrap();
+        let (collection, mnemonic) =
+            KeySlotCollection::new_with_master_and_recovery(b"test-password").unwrap();
 
         save_keyslots(db.conn(), &collection).unwrap();
         let loaded = load_keyslots(db.conn()).unwrap();
 
         assert_eq!(loaded.slots.len(), 2);
         // 主密码解锁
-        let key1 = loaded.unlock_with_master_password(b"test-password").unwrap();
+        let key1 = loaded
+            .unlock_with_master_password(b"test-password")
+            .unwrap();
         // 助记词解锁
         let key2 = loaded.unlock_with_mnemonic(&mnemonic).unwrap();
         assert_eq!(key1, key2);

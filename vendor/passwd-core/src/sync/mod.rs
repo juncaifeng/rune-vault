@@ -20,12 +20,10 @@
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::storage::item_repo;
 use crate::storage::category_repo;
+use crate::storage::item_repo;
 use crate::storage::keyslot_repo;
-use crate::storage::op_log::{
-    self, OpLogEntry, OpType, SyncOp, SyncState, TargetType,
-};
+use crate::storage::op_log::{self, OpLogEntry, OpType, SyncOp, SyncState, TargetType};
 
 pub mod cloud;
 pub use cloud::{CloudError, CloudFileMeta, CloudStorage, SyncProviderConfig};
@@ -33,11 +31,11 @@ pub use cloud::{CloudError, CloudFileMeta, CloudStorage, SyncProviderConfig};
 /// 同步结果统计
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SyncStats {
-    pub uploaded: usize,    // 上传的 op 数
-    pub downloaded: usize,  // 下载的 op 数
-    pub applied: usize,     // 实际应用到本地的 op 数
-    pub skipped: usize,     // 已存在被跳过的 op 数
-    pub errors: usize,      // 错误数
+    pub uploaded: usize,   // 上传的 op 数
+    pub downloaded: usize, // 下载的 op 数
+    pub applied: usize,    // 实际应用到本地的 op 数
+    pub skipped: usize,    // 已存在被跳过的 op 数
+    pub errors: usize,     // 错误数
     /// 密钥槽是否已同步到云端（用于新设备恢复）
     /// false 表示上传失败，新设备将无法从云端恢复
     pub key_slots_synced: bool,
@@ -119,7 +117,12 @@ impl<'a> SyncEngine<'a> {
             payload: None,
             payload_hash: None,
         };
-        Ok(op_log::append_op(self.conn, &op, self.master_key, Some(item))?)
+        Ok(op_log::append_op(
+            self.conn,
+            &op,
+            self.master_key,
+            Some(item),
+        )?)
     }
 
     /// 记录一条 delete 操作到本地 op_log
@@ -138,7 +141,10 @@ impl<'a> SyncEngine<'a> {
     }
 
     /// 记录一条分类 upsert 操作到本地 op_log
-    pub fn record_category_upsert(&self, cat: &category_repo::Category) -> Result<OpLogEntry, SyncError> {
+    pub fn record_category_upsert(
+        &self,
+        cat: &category_repo::Category,
+    ) -> Result<OpLogEntry, SyncError> {
         let op = SyncOp {
             op_id: uuid::Uuid::now_v7().to_string(),
             op_type: OpType::Upsert,
@@ -149,11 +155,20 @@ impl<'a> SyncEngine<'a> {
             payload: None,
             payload_hash: None,
         };
-        Ok(op_log::append_category_op(self.conn, &op, self.master_key, Some(cat))?)
+        Ok(op_log::append_category_op(
+            self.conn,
+            &op,
+            self.master_key,
+            Some(cat),
+        )?)
     }
 
     /// 记录一条分类 delete 操作到本地 op_log
-    pub fn record_category_delete(&self, cat_id: &str, timestamp: i64) -> Result<OpLogEntry, SyncError> {
+    pub fn record_category_delete(
+        &self,
+        cat_id: &str,
+        timestamp: i64,
+    ) -> Result<OpLogEntry, SyncError> {
         let op = SyncOp {
             op_id: uuid::Uuid::now_v7().to_string(),
             op_type: OpType::Delete,
@@ -164,7 +179,12 @@ impl<'a> SyncEngine<'a> {
             payload: None,
             payload_hash: None,
         };
-        Ok(op_log::append_category_op(self.conn, &op, self.master_key, None)?)
+        Ok(op_log::append_category_op(
+            self.conn,
+            &op,
+            self.master_key,
+            None,
+        )?)
     }
 
     /// 获取本地未推送的 op（用于上传）
@@ -205,9 +225,11 @@ impl<'a> SyncEngine<'a> {
                             // 计入 errors 并跳过，而不是中断整个同步（DB 错误仍传播）
                             match op_log::decrypt_payload(&entry, self.master_key) {
                                 Ok(Some(item)) => {
-                                    let result = item_repo::upsert_item(self.conn, &item, self.master_key)?;
+                                    let result =
+                                        item_repo::upsert_item(self.conn, &item, self.master_key)?;
                                     match result {
-                                        item_repo::UpsertResult::Inserted | item_repo::UpsertResult::Updated => {
+                                        item_repo::UpsertResult::Inserted
+                                        | item_repo::UpsertResult::Updated => {
                                             stats.applied += 1;
                                         }
                                         item_repo::UpsertResult::Skipped => {
@@ -219,7 +241,11 @@ impl<'a> SyncEngine<'a> {
                                     stats.errors += 1;
                                 }
                                 Err(e) => {
-                                    tracing::warn!("decrypt item op {} payload failed: {}", op.op_id, e);
+                                    tracing::warn!(
+                                        "decrypt item op {} payload failed: {}",
+                                        op.op_id,
+                                        e
+                                    );
                                     stats.errors += 1;
                                 }
                             }
@@ -230,36 +256,39 @@ impl<'a> SyncEngine<'a> {
                         }
                     }
                 }
-                TargetType::Category => {
-                    match op.op_type {
-                        OpType::Upsert => {
-                            match op_log::decrypt_category_payload(&entry, self.master_key) {
-                                Ok(Some(cat)) => {
-                                    let result = category_repo::upsert_category(self.conn, &cat)?;
-                                    match result {
-                                        category_repo::UpsertResult::Inserted | category_repo::UpsertResult::Updated => {
-                                            stats.applied += 1;
-                                        }
-                                        category_repo::UpsertResult::Skipped => {
-                                            stats.skipped += 1;
-                                        }
+                TargetType::Category => match op.op_type {
+                    OpType::Upsert => {
+                        match op_log::decrypt_category_payload(&entry, self.master_key) {
+                            Ok(Some(cat)) => {
+                                let result = category_repo::upsert_category(self.conn, &cat)?;
+                                match result {
+                                    category_repo::UpsertResult::Inserted
+                                    | category_repo::UpsertResult::Updated => {
+                                        stats.applied += 1;
+                                    }
+                                    category_repo::UpsertResult::Skipped => {
+                                        stats.skipped += 1;
                                     }
                                 }
-                                Ok(None) => {
-                                    stats.errors += 1;
-                                }
-                                Err(e) => {
-                                    tracing::warn!("decrypt category op {} payload failed: {}", op.op_id, e);
-                                    stats.errors += 1;
-                                }
+                            }
+                            Ok(None) => {
+                                stats.errors += 1;
+                            }
+                            Err(e) => {
+                                tracing::warn!(
+                                    "decrypt category op {} payload failed: {}",
+                                    op.op_id,
+                                    e
+                                );
+                                stats.errors += 1;
                             }
                         }
-                        OpType::Delete => {
-                            category_repo::delete_category_at(self.conn, &op.target_id, op.timestamp)?;
-                            stats.applied += 1;
-                        }
                     }
-                }
+                    OpType::Delete => {
+                        category_repo::delete_category_at(self.conn, &op.target_id, op.timestamp)?;
+                        stats.applied += 1;
+                    }
+                },
             }
             stats.downloaded += 1;
         }
@@ -392,7 +421,8 @@ impl<'a> SyncEngine<'a> {
                 seq: row.get(0)?,
                 op_id: row.get(1)?,
                 op_type: op_log::OpType::from_str(&op_type_str).unwrap_or(OpType::Upsert),
-                target_type: op_log::TargetType::from_str(&target_type_str).unwrap_or(TargetType::Item),
+                target_type: op_log::TargetType::from_str(&target_type_str)
+                    .unwrap_or(TargetType::Item),
                 target_id: row.get(4)?,
                 timestamp: row.get(5)?,
                 device_id: row.get(6)?,
@@ -429,10 +459,7 @@ impl<'a> SyncEngine<'a> {
 
     /// 序列化 CloudOpLog 为加密的 JSON 字节
     /// 用于上传到云端
-    pub fn serialize_cloud_log(
-        &self,
-        cloud: &CloudOpLog,
-    ) -> Result<Vec<u8>, SyncError> {
+    pub fn serialize_cloud_log(&self, cloud: &CloudOpLog) -> Result<Vec<u8>, SyncError> {
         let json = serde_json::to_vec(cloud)?;
         // 不再加密整个文件（每个 op 的 payload 已加密）
         // 文件结构本身不泄露信息（op_type/target_id/timestamp/device_id 不敏感）
@@ -481,8 +508,7 @@ impl<'a> SyncEngine<'a> {
         // 1. 下载
         let (data, _meta) = storage.download(cloud::KEY_SLOTS_PATH)?;
         // 2. 反序列化
-        let collection: crate::crypto::keyslot::KeySlotCollection =
-            serde_json::from_slice(&data)?;
+        let collection: crate::crypto::keyslot::KeySlotCollection = serde_json::from_slice(&data)?;
         // 3. 用主密码解锁（验证密码正确性，同时得到主密钥 K）
         let master_key = collection.unlock_with_master_password(master_password.as_bytes())?;
         // 4. 写入本地 key_slots 表
@@ -502,10 +528,7 @@ impl<'a> SyncEngine<'a> {
     /// 5. 标记本地 ops 为已推送，更新 sync_state
     ///
     /// 返回统计信息（包含下载/上传/应用/跳过数）
-    pub fn sync_with_cloud(
-        &self,
-        storage: &dyn CloudStorage,
-    ) -> Result<SyncStats, SyncError> {
+    pub fn sync_with_cloud(&self, storage: &dyn CloudStorage) -> Result<SyncStats, SyncError> {
         let mut stats = SyncStats::default();
         let provider = storage.provider();
 

@@ -1,4 +1,4 @@
-use bip39::{Mnemonic, Language};
+use bip39::{Language, Mnemonic};
 
 /// 生成 24 词 BIP39 助记词 (256-bit entropy)
 pub fn generate_mnemonic() -> Result<Mnemonic, bip39::Error> {

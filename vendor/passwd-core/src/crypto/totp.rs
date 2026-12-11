@@ -92,7 +92,11 @@ pub fn generate_totp(config: &TotpConfig, timestamp_secs: u64) -> Result<TotpCod
         timestamp_secs
     };
 
-    let period = if config.period == 0 { 30 } else { config.period };
+    let period = if config.period == 0 {
+        30
+    } else {
+        config.period
+    };
     let current_period = now / period as u64;
     let remaining = period - (now % period as u64) as u32;
 
@@ -112,20 +116,20 @@ fn compute_hotp(config: &TotpConfig, counter: u64) -> Result<String, TotpError> 
 
     let hmac_result: Vec<u8> = match config.algorithm {
         TotpAlgorithm::Sha1 => {
-            let mut mac = <Hmac<Sha1> as Mac>::new_from_slice(&key)
-                .map_err(|_| TotpError::InvalidKey)?;
+            let mut mac =
+                <Hmac<Sha1> as Mac>::new_from_slice(&key).map_err(|_| TotpError::InvalidKey)?;
             mac.update(&counter_bytes);
             mac.finalize().into_bytes().to_vec()
         }
         TotpAlgorithm::Sha256 => {
-            let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&key)
-                .map_err(|_| TotpError::InvalidKey)?;
+            let mut mac =
+                <Hmac<Sha256> as Mac>::new_from_slice(&key).map_err(|_| TotpError::InvalidKey)?;
             mac.update(&counter_bytes);
             mac.finalize().into_bytes().to_vec()
         }
         TotpAlgorithm::Sha512 => {
-            let mut mac = <Hmac<Sha512> as Mac>::new_from_slice(&key)
-                .map_err(|_| TotpError::InvalidKey)?;
+            let mut mac =
+                <Hmac<Sha512> as Mac>::new_from_slice(&key).map_err(|_| TotpError::InvalidKey)?;
             mac.update(&counter_bytes);
             mac.finalize().into_bytes().to_vec()
         }
@@ -150,7 +154,8 @@ fn compute_hotp(config: &TotpConfig, counter: u64) -> Result<String, TotpError> 
 fn decode_base32(s: &str) -> Result<Vec<u8>, TotpError> {
     use data_encoding::{DecodeError, BASE32};
 
-    let cleaned: String = s.chars()
+    let cleaned: String = s
+        .chars()
         .filter(|c| !c.is_whitespace() && *c != '-')
         .map(|c| c.to_ascii_uppercase())
         .collect();
@@ -184,7 +189,9 @@ pub fn parse_otpauth_uri(uri: &str) -> Result<TotpConfig, TotpError> {
     let uri = uri.trim();
 
     if !uri.starts_with("otpauth://totp/") {
-        return Err(TotpError::InvalidUri("URI 必须以 otpauth://totp/ 开头".into()));
+        return Err(TotpError::InvalidUri(
+            "URI 必须以 otpauth://totp/ 开头".into(),
+        ));
     }
 
     // 分离 path 和 query
@@ -285,7 +292,11 @@ mod tests {
 
         for (ts, expected) in test_cases {
             let result = generate_totp(&config, ts).unwrap();
-            assert_eq!(result.code, expected, "ts={} expected={} got={}", ts, expected, result.code);
+            assert_eq!(
+                result.code, expected,
+                "ts={} expected={} got={}",
+                ts, expected, result.code
+            );
         }
     }
 

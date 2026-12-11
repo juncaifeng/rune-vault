@@ -85,7 +85,9 @@ pub fn fetch(key: &str) -> Option<Vec<u8>> {
     candidates.push(format!("{base}/favicon.ico"));
 
     for href in candidates {
-        let Ok(resp) = client.get(&href).send() else { continue };
+        let Ok(resp) = client.get(&href).send() else {
+            continue;
+        };
         if !resp.status().is_success() {
             continue;
         }
@@ -109,11 +111,15 @@ fn icon_links(html: &str, base: &str) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut out = Vec::new();
     for chunk in lower.split("<link").skip(1) {
-        let Some(tag) = chunk.split('>').next() else { continue };
+        let Some(tag) = chunk.split('>').next() else {
+            continue;
+        };
         if !tag.contains("icon") {
             continue;
         }
-        let Some(href) = attr(tag, "href") else { continue };
+        let Some(href) = attr(tag, "href") else {
+            continue;
+        };
         let href = href.trim();
         if href.is_empty() || href.starts_with("data:") {
             continue;
@@ -171,12 +177,18 @@ fn decode_ico(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
         } else {
             bytes[off + 1] as u32
         };
-        let size =
-            u32::from_le_bytes([bytes[off + 8], bytes[off + 9], bytes[off + 10], bytes[off + 11]])
-                as usize;
-        let data_off =
-            u32::from_le_bytes([bytes[off + 12], bytes[off + 13], bytes[off + 14], bytes[off + 15]])
-                as usize;
+        let size = u32::from_le_bytes([
+            bytes[off + 8],
+            bytes[off + 9],
+            bytes[off + 10],
+            bytes[off + 11],
+        ]) as usize;
+        let data_off = u32::from_le_bytes([
+            bytes[off + 12],
+            bytes[off + 13],
+            bytes[off + 14],
+            bytes[off + 15],
+        ]) as usize;
         if size == 0 || data_off.saturating_add(size) > bytes.len() {
             continue;
         }
@@ -236,8 +248,14 @@ mod tests {
 
     #[test]
     fn host_key_normalizes() {
-        assert_eq!(host_key("https://GitHub.com/a/b?c=1").as_deref(), Some("github.com"));
-        assert_eq!(host_key("https://user:pw@example.com:8443/x").as_deref(), Some("example.com"));
+        assert_eq!(
+            host_key("https://GitHub.com/a/b?c=1").as_deref(),
+            Some("github.com")
+        );
+        assert_eq!(
+            host_key("https://user:pw@example.com:8443/x").as_deref(),
+            Some("example.com")
+        );
         assert_eq!(host_key("not a url"), None);
         assert_eq!(host_key("https://localhost/"), None);
     }
@@ -253,7 +271,10 @@ mod tests {
         assert!(links.contains(&"https://example.com/small-16.png".to_string()));
         assert!(links.contains(&"https://example.com/touch-180.png".to_string()));
         assert!(links.contains(&"https://cdn.example.com/favicon-32.png".to_string()));
-        assert_eq!(links.first().map(String::as_str), Some("https://example.com/touch-180.png"));
+        assert_eq!(
+            links.first().map(String::as_str),
+            Some("https://example.com/touch-180.png")
+        );
     }
 
     #[test]

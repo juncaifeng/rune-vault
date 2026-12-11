@@ -88,7 +88,11 @@ impl GiteeClient {
     /// 我们将其拼接到 sub_dir 之下；如果 path 已以 sub_dir 开头则不重复拼接
     fn repo_path(&self, path: &str) -> String {
         let p = path.trim_start_matches('/');
-        let prefix = self.config.sub_dir.trim_start_matches('/').trim_end_matches('/');
+        let prefix = self
+            .config
+            .sub_dir
+            .trim_start_matches('/')
+            .trim_end_matches('/');
         if p.starts_with(prefix) {
             p.to_string()
         } else if prefix.is_empty() {
@@ -262,9 +266,7 @@ impl CloudStorage for GiteeClient {
                     Err(CloudError::InvalidResponse(_)) => {
                         let existing = self.get_contents(path)?;
                         let sha = existing.sha.ok_or_else(|| {
-                            CloudError::InvalidResponse(
-                                "existing file missing sha".to_string(),
-                            )
+                            CloudError::InvalidResponse("existing file missing sha".to_string())
                         })?;
                         self.update_file(path, &content_b64, &message, &sha)
                     }
@@ -321,7 +323,10 @@ impl CloudStorage for GiteeClient {
         // 2. 验证仓库存在且可访问：GET /repos/{owner}/{repo}
         let url = format!(
             "{}/repos/{}/{}?{}",
-            GITEE_API_BASE, self.config.owner, self.config.repo, self.auth_query()
+            GITEE_API_BASE,
+            self.config.owner,
+            self.config.repo,
+            self.auth_query()
         );
         let resp = self.client.get(&url).send()?;
         let status = resp.status();

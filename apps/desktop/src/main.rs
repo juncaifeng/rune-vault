@@ -7,18 +7,18 @@ mod pages;
 mod pages2;
 mod state;
 
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 use passwd_core::native_messaging::{self, NmState};
 use rune::tok::{self};
 use rune::{
-    App, AppSpec, CloseResponse, Cx, El, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec, Tx, col, el,
-    text,
+    col, el, text, App, AppSpec, CloseResponse, Cx, El, Tray, TrayEvent, TrayIcon, TrayItem,
+    TraySpec, Tx,
 };
-use rune_kit::{MenuItem, Kit, context_menu, root};
+use rune_kit::{context_menu, root, Kit, MenuItem};
 
-use state::{Msg, Page, State, apply_msg, spawn_vault_watcher, resolve_vault_path};
+use state::{apply_msg, resolve_vault_path, spawn_vault_watcher, Msg, Page, State};
 
 fn setup(s: &mut State, waker: Arc<dyn Fn() + Send + Sync>) {
     spawn_vault_watcher(
@@ -92,18 +92,14 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         let edit_id = id.clone();
         let delete_id = id.clone();
         let _ = context_menu("item-menu", el(), Some(point))
-            .item(
-                MenuItem::new("查看详情").on_select(move |s: &mut State| {
-                    s.close_menu();
-                    s.select(detail_id.clone());
-                }),
-            )
-            .item(
-                MenuItem::new("编辑").on_select(move |s: &mut State| {
-                    s.close_menu();
-                    s.edit_item_by_id(&edit_id);
-                }),
-            )
+            .item(MenuItem::new("查看详情").on_select(move |s: &mut State| {
+                s.close_menu();
+                s.select(detail_id.clone());
+            }))
+            .item(MenuItem::new("编辑").on_select(move |s: &mut State| {
+                s.close_menu();
+                s.edit_item_by_id(&edit_id);
+            }))
             .separator()
             .item(
                 MenuItem::new("删除")

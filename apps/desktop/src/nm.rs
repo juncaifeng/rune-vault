@@ -70,7 +70,11 @@ fn host_json(bat_path: &Path, origins: &[String]) -> String {
 }
 
 /// 写 .bat 包装器与 JSON 配置，返回 JSON 路径。
-pub fn write_host_files(data_dir: &Path, exe: &Path, extension_ids: &[String]) -> Result<PathBuf, String> {
+pub fn write_host_files(
+    data_dir: &Path,
+    exe: &Path,
+    extension_ids: &[String],
+) -> Result<PathBuf, String> {
     std::fs::create_dir_all(data_dir).map_err(|e| format!("创建数据目录失败: {e}"))?;
 
     // 路径用绝对路径，避免依赖工作目录；bat 里含空格要加引号，且不能输出额外内容污染 stdio。

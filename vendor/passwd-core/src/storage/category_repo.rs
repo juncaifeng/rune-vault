@@ -45,7 +45,14 @@ pub fn update_category(conn: &Connection, cat: &Category) -> Result<(), Error> {
     conn.execute(
         "UPDATE categories SET parent_id=?1, name=?2, icon=?3, sort_order=?4, updated_at=?5
          WHERE id=?6",
-        params![cat.parent_id, cat.name, cat.icon, cat.sort_order, cat.updated_at, cat.id],
+        params![
+            cat.parent_id,
+            cat.name,
+            cat.icon,
+            cat.sort_order,
+            cat.updated_at,
+            cat.id
+        ],
     )?;
     Ok(())
 }
@@ -162,7 +169,11 @@ pub fn count_items_in_tree(conn: &Connection, category_ids: &[String]) -> Result
     if category_ids.is_empty() {
         return Ok(0);
     }
-    let placeholders = category_ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+    let placeholders = category_ids
+        .iter()
+        .map(|_| "?")
+        .collect::<Vec<_>>()
+        .join(",");
     let sql = format!(
         "SELECT COUNT(*) FROM items WHERE deleted_at IS NULL AND category_id IN ({})",
         placeholders

@@ -47,7 +47,10 @@ impl JianguoClient {
             base64::engine::general_purpose::STANDARD
                 .encode(format!("{}:{}", config.username, config.password))
         );
-        let base_dir = config.base_dir.trim_start_matches('/').trim_end_matches('/');
+        let base_dir = config
+            .base_dir
+            .trim_start_matches('/')
+            .trim_end_matches('/');
         let base_url = format!("{}/{}", JIANGUO_DAV_BASE, base_dir);
         let client = reqwest::blocking::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
@@ -104,8 +107,8 @@ impl JianguoClient {
             .send()?;
         let status = resp.status();
         match status.as_u16() {
-            201 => Ok(()),                          // Created
-            405 => Ok(()),                          // Method Not Allowed（已存在）
+            201 => Ok(()), // Created
+            405 => Ok(()), // Method Not Allowed（已存在）
             401 => Err(CloudError::Auth),
             _ => Err(map_server_error(status, dir)),
         }

@@ -1,6 +1,6 @@
+use crate::crypto::cipher;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
-use crate::crypto::cipher;
 
 /// 密码条目 (明文结构, 敏感字段加密后存入 DB)
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -9,9 +9,9 @@ pub struct Item {
     pub title: String,
     pub url: Option<String>,
     pub username: Option<String>,
-    pub password: Option<String>,      // 明文, 存储前加密
-    pub notes: Option<String>,         // 明文, 存储前加密
-    pub totp_secret: Option<String>,   // 明文, 存储前加密
+    pub password: Option<String>,    // 明文, 存储前加密
+    pub notes: Option<String>,       // 明文, 存储前加密
+    pub totp_secret: Option<String>, // 明文, 存储前加密
     pub custom_fields: Option<serde_json::Value>,
     pub category_id: Option<String>,
     /// 自定义类型 ID（NULL=系统分类；非空=用户自定义类型）
@@ -64,16 +64,24 @@ fn tags_to_json(tags: &Option<Vec<String>>) -> Option<String> {
 }
 
 pub fn insert_item(conn: &Connection, item: &Item, master_key: &[u8; 32]) -> Result<(), Error> {
-    let enc_password = item.password.as_ref()
+    let enc_password = item
+        .password
+        .as_ref()
         .map(|p| cipher::encrypt(master_key, p.as_bytes()))
         .transpose()?;
-    let enc_notes = item.notes.as_ref()
+    let enc_notes = item
+        .notes
+        .as_ref()
         .map(|n| cipher::encrypt(master_key, n.as_bytes()))
         .transpose()?;
-    let enc_totp = item.totp_secret.as_ref()
+    let enc_totp = item
+        .totp_secret
+        .as_ref()
         .map(|t| cipher::encrypt(master_key, t.as_bytes()))
         .transpose()?;
-    let enc_custom = item.custom_fields.as_ref()
+    let enc_custom = item
+        .custom_fields
+        .as_ref()
         .map(|c| cipher::encrypt(master_key, serde_json::to_vec(c).unwrap().as_slice()))
         .transpose()?;
 
@@ -90,7 +98,11 @@ pub fn insert_item(conn: &Connection, item: &Item, master_key: &[u8; 32]) -> Res
     Ok(())
 }
 
-pub fn get_item_decrypted(conn: &Connection, id: &str, master_key: &[u8; 32]) -> Result<Option<Item>, Error> {
+pub fn get_item_decrypted(
+    conn: &Connection,
+    id: &str,
+    master_key: &[u8; 32],
+) -> Result<Option<Item>, Error> {
     let row = get_item_encrypted(conn, id)?;
     match row {
         Some(r) => Ok(Some(decrypt_item(r, master_key)?)),
@@ -114,10 +126,8 @@ pub fn decrypt_items_by_ids(
         placeholders
     );
     let mut stmt = conn.prepare(&sql)?;
-    let params: Vec<&dyn rusqlite::ToSql> = ids
-        .iter()
-        .map(|id| id as &dyn rusqlite::ToSql)
-        .collect();
+    let params: Vec<&dyn rusqlite::ToSql> =
+        ids.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
     let rows = stmt.query_map(params.as_slice(), |row| {
         Ok(EncryptedItemRow {
             id: row.get(0)?,
@@ -244,16 +254,24 @@ pub fn list_all_items_full(conn: &Connection, master_key: &[u8; 32]) -> Result<V
 }
 
 pub fn update_item(conn: &Connection, item: &Item, master_key: &[u8; 32]) -> Result<(), Error> {
-    let enc_password = item.password.as_ref()
+    let enc_password = item
+        .password
+        .as_ref()
         .map(|p| cipher::encrypt(master_key, p.as_bytes()))
         .transpose()?;
-    let enc_notes = item.notes.as_ref()
+    let enc_notes = item
+        .notes
+        .as_ref()
         .map(|n| cipher::encrypt(master_key, n.as_bytes()))
         .transpose()?;
-    let enc_totp = item.totp_secret.as_ref()
+    let enc_totp = item
+        .totp_secret
+        .as_ref()
         .map(|t| cipher::encrypt(master_key, t.as_bytes()))
         .transpose()?;
-    let enc_custom = item.custom_fields.as_ref()
+    let enc_custom = item
+        .custom_fields
+        .as_ref()
         .map(|c| cipher::encrypt(master_key, serde_json::to_vec(c).unwrap().as_slice()))
         .transpose()?;
 
@@ -287,7 +305,10 @@ pub fn move_item_to_folder(
 
 pub fn delete_item(conn: &Connection, id: &str) -> Result<(), Error> {
     let now = chrono_now_ms();
-    conn.execute("UPDATE items SET deleted_at=?2 WHERE id=?1", params![id, now])?;
+    conn.execute(
+        "UPDATE items SET deleted_at=?2 WHERE id=?1",
+        params![id, now],
+    )?;
     Ok(())
 }
 
@@ -419,10 +440,7 @@ pub fn search_by_url(conn: &Connection, url: &str) -> Result<Vec<ItemSummary>, E
 
 fn extract_host(url: &str) -> String {
     // 简化版 host 提取，避免引入 url crate
-    let s = url
-        .split("://")
-        .nth(1)
-        .unwrap_or(url);
+    let s = url.split("://").nth(1).unwrap_or(url);
     let host_part = s.split('/').next().unwrap_or(s);
     let host = host_part.split(':').next().unwrap_or(host_part);
     // 去掉 www. 前缀以增加匹配率
@@ -452,19 +470,23 @@ pub struct ItemSummary {
 }
 
 fn decrypt_item(row: EncryptedItemRow, master_key: &[u8; 32]) -> Result<Item, Error> {
-    let password = row.password
+    let password = row
+        .password
         .map(|p| cipher::decrypt(master_key, &p))
         .transpose()?
         .map(|b| String::from_utf8(b).unwrap_or_default());
-    let notes = row.notes
+    let notes = row
+        .notes
         .map(|n| cipher::decrypt(master_key, &n))
         .transpose()?
         .map(|b| String::from_utf8(b).unwrap_or_default());
-    let totp_secret = row.totp_secret
+    let totp_secret = row
+        .totp_secret
         .map(|t| cipher::decrypt(master_key, &t))
         .transpose()?
         .map(|b| String::from_utf8(b).unwrap_or_default());
-    let custom_fields = row.custom_fields
+    let custom_fields = row
+        .custom_fields
         .map(|c| cipher::decrypt(master_key, &c))
         .transpose()?
         .and_then(|b| serde_json::from_slice(&b).ok());
@@ -551,7 +573,9 @@ mod tests {
         };
         insert_item(db.conn(), &item, &key).unwrap();
 
-        let fetched = get_item_decrypted(db.conn(), "test-1", &key).unwrap().unwrap();
+        let fetched = get_item_decrypted(db.conn(), "test-1", &key)
+            .unwrap()
+            .unwrap();
         assert_eq!(fetched.title, "GitHub");
         assert_eq!(fetched.password, Some("super-secret".into()));
         assert_eq!(fetched.notes, Some("work account".into()));
@@ -596,11 +620,20 @@ mod tests {
         let item = Item {
             id: "test-1".into(),
             title: "Old".into(),
-            url: None, username: None,
+            url: None,
+            username: None,
             password: Some("old-pass".into()),
-            notes: None, totp_secret: None, custom_fields: None,
-            category_id: None, type_id: None, folder_id: None, tags: None, icon: None, favorite: false,
-            created_at: 1000, updated_at: 1000,
+            notes: None,
+            totp_secret: None,
+            custom_fields: None,
+            category_id: None,
+            type_id: None,
+            folder_id: None,
+            tags: None,
+            icon: None,
+            favorite: false,
+            created_at: 1000,
+            updated_at: 1000,
         };
         insert_item(db.conn(), &item, &key).unwrap();
 
@@ -610,7 +643,9 @@ mod tests {
         updated.updated_at = 2000;
         update_item(db.conn(), &updated, &key).unwrap();
 
-        let fetched = get_item_decrypted(db.conn(), "test-1", &key).unwrap().unwrap();
+        let fetched = get_item_decrypted(db.conn(), "test-1", &key)
+            .unwrap()
+            .unwrap();
         assert_eq!(fetched.title, "New");
         assert_eq!(fetched.password, Some("new-pass".into()));
     }
@@ -622,11 +657,20 @@ mod tests {
         let item = Item {
             id: "test-1".into(),
             title: "Test".into(),
-            url: None, username: None,
+            url: None,
+            username: None,
             password: Some("pass".into()),
-            notes: None, totp_secret: None, custom_fields: None,
-            category_id: None, type_id: None, folder_id: None, tags: None, icon: None, favorite: false,
-            created_at: 1000, updated_at: 1000,
+            notes: None,
+            totp_secret: None,
+            custom_fields: None,
+            category_id: None,
+            type_id: None,
+            folder_id: None,
+            tags: None,
+            icon: None,
+            favorite: false,
+            created_at: 1000,
+            updated_at: 1000,
         };
         insert_item(db.conn(), &item, &key).unwrap();
         delete_item(db.conn(), "test-1").unwrap();
@@ -647,9 +691,17 @@ mod tests {
                 url: Some(format!("https://{}.com", title.to_lowercase())),
                 username: None,
                 password: Some("pass".into()),
-                notes: None, totp_secret: None, custom_fields: None,
-                category_id: None, type_id: None, folder_id: None, tags: None, icon: None, favorite: false,
-                created_at: i as i64, updated_at: i as i64,
+                notes: None,
+                totp_secret: None,
+                custom_fields: None,
+                category_id: None,
+                type_id: None,
+                folder_id: None,
+                tags: None,
+                icon: None,
+                favorite: false,
+                created_at: i as i64,
+                updated_at: i as i64,
             };
             insert_item(db.conn(), &item, &key).unwrap();
         }

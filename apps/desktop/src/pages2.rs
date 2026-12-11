@@ -1,6 +1,6 @@
 //! 页面：TOTP、安全审计、设置、自定义类型、从云端恢复。
 use rune::tok::{self, type_, Theme};
-use rune::{El, ScrollSpec, col, el, row, text};
+use rune::{col, el, row, text, El, ScrollSpec};
 use rune_kit::{Button, Field, Kit, TextInput};
 
 use crate::pages::page_frame;
@@ -14,7 +14,12 @@ fn line(s: &str, t: Theme) -> El {
     text(s).font(type_::LABEL).color(t.text_secondary)
 }
 
-fn text_field(label: &str, edit: &rune::TextEdit, get: fn(&mut State) -> &mut rune::TextEdit, k: &Kit) -> El {
+fn text_field(
+    label: &str,
+    edit: &rune::TextEdit,
+    get: fn(&mut State) -> &mut rune::TextEdit,
+    k: &Kit,
+) -> El {
     Field::new()
         .label(label)
         .control(TextInput::new(edit).on_edit(get).build(k))
@@ -65,15 +70,24 @@ pub fn totp_page(s: &State, t: Theme, k: &Kit) -> El {
 
     if let Some(form) = &s.totp_form {
         body = body
-            .child(text_field("服务", &form.issuer, |s| {
-                &mut s.totp_form.as_mut().expect("totp").issuer
-            }, k))
-            .child(text_field("账号", &form.account, |s| {
-                &mut s.totp_form.as_mut().expect("totp").account
-            }, k))
-            .child(text_field("Secret（Base32）", &form.secret, |s| {
-                &mut s.totp_form.as_mut().expect("totp").secret
-            }, k))
+            .child(text_field(
+                "服务",
+                &form.issuer,
+                |s| &mut s.totp_form.as_mut().expect("totp").issuer,
+                k,
+            ))
+            .child(text_field(
+                "账号",
+                &form.account,
+                |s| &mut s.totp_form.as_mut().expect("totp").account,
+                k,
+            ))
+            .child(text_field(
+                "Secret（Base32）",
+                &form.secret,
+                |s| &mut s.totp_form.as_mut().expect("totp").secret,
+                k,
+            ))
             .child(
                 row()
                     .gap(8.0)
@@ -111,13 +125,21 @@ pub fn totp_page(s: &State, t: Theme, k: &Kit) -> El {
                 .center_y()
                 .radius(8.0)
                 .fill(t.control_off)
-                .child(el().size(30.0, 30.0).radius(8.0).fill(tok::accent(0, false)))
+                .child(
+                    el().size(30.0, 30.0)
+                        .radius(8.0)
+                        .fill(tok::accent(0, false)),
+                )
                 .child(
                     col()
                         .grow(1.0)
                         .gap(2.0)
                         .child(text(entry.issuer.as_str()).font(type_::BODY).color(t.text))
-                        .child(text(entry.account.as_str()).font(type_::LABEL).color(t.text_secondary)),
+                        .child(
+                            text(entry.account.as_str())
+                                .font(type_::LABEL)
+                                .color(t.text_secondary),
+                        ),
                 )
                 .child(text(code.as_str()).font(type_::TITLE).color(t.text))
                 .child(
@@ -162,12 +184,17 @@ pub fn audit_page(s: &State, t: Theme, k: &Kit) -> El {
                                 .font(type_::TITLE)
                                 .color(tok::accent(0, false)),
                         )
-                        .child(line(&format!("评分 / 等级：{} / {}", a.security_score, a.security_level), t)),
+                        .child(line(
+                            &format!("评分 / 等级：{} / {}", a.security_score, a.security_level),
+                            t,
+                        )),
                 )
                 .child(line(
                     &format!(
                         "弱密码 {} · 重复 {} · 旧密码 {} · MFA 覆盖 {}%",
-                        a.summary.weak_count, a.summary.reused_count, a.summary.old_count,
+                        a.summary.weak_count,
+                        a.summary.reused_count,
+                        a.summary.old_count,
                         a.mfa_coverage.coverage_percent
                     ),
                     t,
@@ -181,7 +208,10 @@ pub fn audit_page(s: &State, t: Theme, k: &Kit) -> El {
                 ));
             for w in a.weak_passwords.iter().take(8) {
                 body = body.child(line(
-                    &format!("弱密码：{}（{} bits，{}）", w.title, w.entropy_bits as u32, w.estimated_crack_time),
+                    &format!(
+                        "弱密码：{}（{} bits，{}）",
+                        w.title, w.entropy_bits as u32, w.estimated_crack_time
+                    ),
                     t,
                 ));
             }
@@ -212,12 +242,28 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
         .child(section("设置", t))
         .child(line(s.status.as_str(), t))
         .child(line("修改主密码", t))
-        .child(Field::new().label("当前主密码").control(
-            TextInput::new(&s.old_pw).secure().on_edit(|s: &mut State| &mut s.old_pw).build(k),
-        ).build(k))
-        .child(Field::new().label("新主密码").control(
-            TextInput::new(&s.new_pw).secure().on_edit(|s: &mut State| &mut s.new_pw).build(k),
-        ).build(k))
+        .child(
+            Field::new()
+                .label("当前主密码")
+                .control(
+                    TextInput::new(&s.old_pw)
+                        .secure()
+                        .on_edit(|s: &mut State| &mut s.old_pw)
+                        .build(k),
+                )
+                .build(k),
+        )
+        .child(
+            Field::new()
+                .label("新主密码")
+                .control(
+                    TextInput::new(&s.new_pw)
+                        .secure()
+                        .on_edit(|s: &mut State| &mut s.new_pw)
+                        .build(k),
+                )
+                .build(k),
+        )
         .child(
             Button::new("修改主密码")
                 .on_press(|s: &mut State| s.change_password())
@@ -225,43 +271,101 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
         )
         .child(line("防护", t))
         .child(
-            Button::new(if s.protection { "暴力破解防护：已启用（点击关闭）" } else { "暴力破解防护：已关闭（点击启用）" })
-                .on_press(|s: &mut State| { let v = !s.protection; s.set_protection(v); })
-                .build(k),
+            Button::new(if s.protection {
+                "暴力破解防护：已启用（点击关闭）"
+            } else {
+                "暴力破解防护：已关闭（点击启用）"
+            })
+            .on_press(|s: &mut State| {
+                let v = !s.protection;
+                s.set_protection(v);
+            })
+            .build(k),
         )
         .child(line("云同步（坚果云 / Gitee）", t))
         .child(
             row()
                 .gap(8.0)
                 .child(
-                    Button::new(if s.sync_form.provider == 0 { "坚果云 ✓" } else { "坚果云" })
-                        .on_press(|s: &mut State| s.sync_form.provider = 0)
-                        .build(k),
+                    Button::new(if s.sync_form.provider == 0 {
+                        "坚果云 ✓"
+                    } else {
+                        "坚果云"
+                    })
+                    .on_press(|s: &mut State| s.sync_form.provider = 0)
+                    .build(k),
                 )
                 .child(
-                    Button::new(if s.sync_form.provider == 1 { "Gitee ✓" } else { "Gitee" })
-                        .on_press(|s: &mut State| s.sync_form.provider = 1)
-                        .build(k),
+                    Button::new(if s.sync_form.provider == 1 {
+                        "Gitee ✓"
+                    } else {
+                        "Gitee"
+                    })
+                    .on_press(|s: &mut State| s.sync_form.provider = 1)
+                    .build(k),
                 ),
         );
     if s.sync_form.provider == 0 {
         body = body
-            .child(text_field("坚果云用户名", &s.sync_form.a, |s| &mut s.sync_form.a, k))
-            .child(text_field("应用密码", &s.sync_form.b, |s| &mut s.sync_form.b, k))
-            .child(text_field("远程目录", &s.sync_form.c, |s| &mut s.sync_form.c, k));
+            .child(text_field(
+                "坚果云用户名",
+                &s.sync_form.a,
+                |s| &mut s.sync_form.a,
+                k,
+            ))
+            .child(text_field(
+                "应用密码",
+                &s.sync_form.b,
+                |s| &mut s.sync_form.b,
+                k,
+            ))
+            .child(text_field(
+                "远程目录",
+                &s.sync_form.c,
+                |s| &mut s.sync_form.c,
+                k,
+            ));
     } else {
         body = body
-            .child(text_field("Gitee Token", &s.sync_form.a, |s| &mut s.sync_form.a, k))
-            .child(text_field("Owner", &s.sync_form.b, |s| &mut s.sync_form.b, k))
-            .child(text_field("仓库名", &s.sync_form.c, |s| &mut s.sync_form.c, k))
-            .child(text_field("分支", &s.sync_form.d, |s| &mut s.sync_form.d, k));
+            .child(text_field(
+                "Gitee Token",
+                &s.sync_form.a,
+                |s| &mut s.sync_form.a,
+                k,
+            ))
+            .child(text_field(
+                "Owner",
+                &s.sync_form.b,
+                |s| &mut s.sync_form.b,
+                k,
+            ))
+            .child(text_field(
+                "仓库名",
+                &s.sync_form.c,
+                |s| &mut s.sync_form.c,
+                k,
+            ))
+            .child(text_field(
+                "分支",
+                &s.sync_form.d,
+                |s| &mut s.sync_form.d,
+                k,
+            ));
     }
     body = body
         .child(
             row()
                 .gap(8.0)
-                .child(Button::new("测试连接").on_press(|s: &mut State| s.test_sync()).build(k))
-                .child(Button::new("立即同步").on_press(|s: &mut State| s.sync_run()).build(k)),
+                .child(
+                    Button::new("测试连接")
+                        .on_press(|s: &mut State| s.test_sync())
+                        .build(k),
+                )
+                .child(
+                    Button::new("立即同步")
+                        .on_press(|s: &mut State| s.sync_run())
+                        .build(k),
+                ),
         )
         .child(line("关闭按钮行为", t))
         .child(
@@ -298,9 +402,16 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
             t,
         ))
         .child(line("Native Messaging Host（浏览器扩展）", t))
-        .child(Field::new().label("扩展 ID（逗号分隔）").control(
-            TextInput::new(&s.ext_id_edit).on_edit(|s: &mut State| &mut s.ext_id_edit).build(k),
-        ).build(k))
+        .child(
+            Field::new()
+                .label("扩展 ID（逗号分隔）")
+                .control(
+                    TextInput::new(&s.ext_id_edit)
+                        .on_edit(|s: &mut State| &mut s.ext_id_edit)
+                        .build(k),
+                )
+                .build(k),
+        )
         .child(
             row()
                 .gap(8.0)
@@ -409,9 +520,13 @@ pub fn types_page(s: &State, t: Theme, k: &Kit) -> El {
                             .build(k),
                     )
                     .child(
-                        Button::new(if f.display == "protected" { "脱敏" } else { "明文" })
-                            .on_press(move |s: &mut State| s.toggle_field_display(i))
-                            .build(k),
+                        Button::new(if f.display == "protected" {
+                            "脱敏"
+                        } else {
+                            "明文"
+                        })
+                        .on_press(move |s: &mut State| s.toggle_field_display(i))
+                        .build(k),
                     )
                     .child(
                         Button::new("删除字段")
@@ -455,12 +570,20 @@ pub fn types_page(s: &State, t: Theme, k: &Kit) -> El {
             .center_y()
             .radius(8.0)
             .fill(t.control_off)
-            .child(el().size(26.0, 26.0).radius(7.0).fill(tok::accent(0, false)))
+            .child(
+                el().size(26.0, 26.0)
+                    .radius(7.0)
+                    .fill(tok::accent(0, false)),
+            )
             .child(
                 col()
                     .grow(1.0)
                     .gap(2.0)
-                    .child(text(ct.custom_type.name.as_str()).font(type_::BODY).color(t.text))
+                    .child(
+                        text(ct.custom_type.name.as_str())
+                            .font(type_::BODY)
+                            .color(t.text),
+                    )
                     .child(line(
                         &format!(
                             "{} 个条目 · {} 个字段",
@@ -497,34 +620,85 @@ pub fn restore_page(s: &State, t: Theme, k: &Kit) -> El {
         .child(section("从云端恢复", t))
         .child(line("先输入主密码，再填写云端配置；恢复会覆盖本地空库", t))
         .child(line(s.status.as_str(), t))
-        .child(Field::new().label("主密码").control(
-            TextInput::new(&s.password_edit).secure().on_edit(|s: &mut State| &mut s.password_edit).build(k),
-        ).build(k))
+        .child(
+            Field::new()
+                .label("主密码")
+                .control(
+                    TextInput::new(&s.password_edit)
+                        .secure()
+                        .on_edit(|s: &mut State| &mut s.password_edit)
+                        .build(k),
+                )
+                .build(k),
+        )
         .child(
             row()
                 .gap(8.0)
                 .child(
-                    Button::new(if s.sync_form.provider == 0 { "坚果云 ✓" } else { "坚果云" })
-                        .on_press(|s: &mut State| s.sync_form.provider = 0)
-                        .build(k),
+                    Button::new(if s.sync_form.provider == 0 {
+                        "坚果云 ✓"
+                    } else {
+                        "坚果云"
+                    })
+                    .on_press(|s: &mut State| s.sync_form.provider = 0)
+                    .build(k),
                 )
                 .child(
-                    Button::new(if s.sync_form.provider == 1 { "Gitee ✓" } else { "Gitee" })
-                        .on_press(|s: &mut State| s.sync_form.provider = 1)
-                        .build(k),
+                    Button::new(if s.sync_form.provider == 1 {
+                        "Gitee ✓"
+                    } else {
+                        "Gitee"
+                    })
+                    .on_press(|s: &mut State| s.sync_form.provider = 1)
+                    .build(k),
                 ),
         );
     if s.sync_form.provider == 0 {
         body = body
-            .child(text_field("坚果云用户名", &s.sync_form.a, |s| &mut s.sync_form.a, k))
-            .child(text_field("应用密码", &s.sync_form.b, |s| &mut s.sync_form.b, k))
-            .child(text_field("远程目录", &s.sync_form.c, |s| &mut s.sync_form.c, k));
+            .child(text_field(
+                "坚果云用户名",
+                &s.sync_form.a,
+                |s| &mut s.sync_form.a,
+                k,
+            ))
+            .child(text_field(
+                "应用密码",
+                &s.sync_form.b,
+                |s| &mut s.sync_form.b,
+                k,
+            ))
+            .child(text_field(
+                "远程目录",
+                &s.sync_form.c,
+                |s| &mut s.sync_form.c,
+                k,
+            ));
     } else {
         body = body
-            .child(text_field("Gitee Token", &s.sync_form.a, |s| &mut s.sync_form.a, k))
-            .child(text_field("Owner", &s.sync_form.b, |s| &mut s.sync_form.b, k))
-            .child(text_field("仓库名", &s.sync_form.c, |s| &mut s.sync_form.c, k))
-            .child(text_field("分支", &s.sync_form.d, |s| &mut s.sync_form.d, k));
+            .child(text_field(
+                "Gitee Token",
+                &s.sync_form.a,
+                |s| &mut s.sync_form.a,
+                k,
+            ))
+            .child(text_field(
+                "Owner",
+                &s.sync_form.b,
+                |s| &mut s.sync_form.b,
+                k,
+            ))
+            .child(text_field(
+                "仓库名",
+                &s.sync_form.c,
+                |s| &mut s.sync_form.c,
+                k,
+            ))
+            .child(text_field(
+                "分支",
+                &s.sync_form.d,
+                |s| &mut s.sync_form.d,
+                k,
+            ));
     }
     body = body
         .child(

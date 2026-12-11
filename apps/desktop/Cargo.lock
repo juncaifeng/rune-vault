@@ -2771,19 +2771,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "passwd-desktop-rune"
-version = "0.2.6"
-dependencies = [
- "dirs",
- "passwd-core",
- "reqwest",
- "rune",
- "rune-kit",
- "serde_json",
- "winreg",
-]
-
-[[package]]
 name = "password-hash"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3668,6 +3655,19 @@ dependencies = [
  "arrayref",
  "bytemuck",
  "strict-num",
+]
+
+[[package]]
+name = "rune-vault"
+version = "0.3.0"
+dependencies = [
+ "dirs",
+ "passwd-core",
+ "reqwest",
+ "rune",
+ "rune-kit",
+ "serde_json",
+ "winreg",
 ]
 
 [[package]]

@@ -95,9 +95,8 @@ impl<'a> CustomTypeRepo<'a> {
     pub fn list_with_counts(&self) -> Result<Vec<CustomTypeWithCount>, rusqlite::Error> {
         let types = self.list()?;
         let conn = self.db.conn();
-        let mut stmt = conn.prepare(
-            "SELECT COUNT(*) FROM items WHERE type_id = ?1 AND deleted_at IS NULL",
-        )?;
+        let mut stmt =
+            conn.prepare("SELECT COUNT(*) FROM items WHERE type_id = ?1 AND deleted_at IS NULL")?;
         let mut out = Vec::with_capacity(types.len());
         for t in types {
             let count: i64 = stmt.query_row([&t.id], |r| r.get(0))?;

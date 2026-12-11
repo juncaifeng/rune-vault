@@ -233,11 +233,7 @@ pub fn delete_totp(conn: &Connection, id: &str) -> Result<(), Error> {
 }
 
 /// 记录最近使用（用于详情页"上次使用"展示）
-pub fn touch_used(
-    conn: &Connection,
-    id: &str,
-    url: Option<&str>,
-) -> Result<(), Error> {
+pub fn touch_used(conn: &Connection, id: &str, url: Option<&str>) -> Result<(), Error> {
     let now = chrono_now_ms();
     conn.execute(
         "UPDATE totp_entries SET last_used_at=?2, last_used_url=?3 WHERE id=?1",
@@ -370,7 +366,10 @@ mod tests {
         touch_used(db.conn(), "test-3", Some("https://github.com/login")).unwrap();
         let got = get_totp(db.conn(), "test-3", &key).unwrap().unwrap();
         assert!(got.last_used_at.is_some());
-        assert_eq!(got.last_used_url.as_deref(), Some("https://github.com/login"));
+        assert_eq!(
+            got.last_used_url.as_deref(),
+            Some("https://github.com/login")
+        );
 
         delete_totp(db.conn(), "test-3").unwrap();
         let got = get_totp(db.conn(), "test-3", &key).unwrap();

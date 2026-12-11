@@ -1,5 +1,5 @@
-use crate::crypto::{cipher, kdf};
 use crate::crypto::mnemonic;
+use crate::crypto::{cipher, kdf};
 use serde::{Deserialize, Serialize};
 
 /// 密钥槽类型
@@ -43,7 +43,9 @@ impl KeySlotCollection {
 
     /// 用主密码解锁: 返回主密钥 K
     pub fn unlock_with_master_password(&self, password: &[u8]) -> Result<[u8; 32], Error> {
-        let slot = self.slots.iter()
+        let slot = self
+            .slots
+            .iter()
             .find(|s| s.slot_type == SlotType::MasterPassword)
             .ok_or(Error::SlotNotFound)?;
 
@@ -58,7 +60,11 @@ impl KeySlotCollection {
     }
 
     /// 添加恢复密钥槽 (用已有主密钥 K 解锁后调用)
-    pub fn add_recovery_slot(&mut self, master_key: &[u8; 32], recovery_key: &[u8; 32]) -> Result<(), Error> {
+    pub fn add_recovery_slot(
+        &mut self,
+        master_key: &[u8; 32],
+        recovery_key: &[u8; 32],
+    ) -> Result<(), Error> {
         let kdf_params = kdf::KdfParams::default();
         let kek = kdf::derive_key(recovery_key, &kdf_params)?;
         let encrypted_master_key = cipher::encrypt(&kek, master_key)?;
@@ -72,7 +78,9 @@ impl KeySlotCollection {
 
     /// 用恢复密钥解锁
     pub fn unlock_with_recovery_key(&self, recovery_key: &[u8; 32]) -> Result<[u8; 32], Error> {
-        let slot = self.slots.iter()
+        let slot = self
+            .slots
+            .iter()
             .find(|s| s.slot_type == SlotType::RecoveryKey)
             .ok_or(Error::SlotNotFound)?;
 
@@ -87,14 +95,22 @@ impl KeySlotCollection {
     }
 
     /// 修改主密码: 重新加密主密钥
-    pub fn change_master_password(&mut self, old_password: &[u8], new_password: &[u8]) -> Result<(), Error> {
+    pub fn change_master_password(
+        &mut self,
+        old_password: &[u8],
+        new_password: &[u8],
+    ) -> Result<(), Error> {
         let master_key = self.unlock_with_master_password(old_password)?;
         let kdf_params = kdf::KdfParams::default();
         let kek = kdf::derive_key(new_password, &kdf_params)?;
         let encrypted_master_key = cipher::encrypt(&kek, &master_key)?;
 
         // 替换主密码槽
-        if let Some(slot) = self.slots.iter_mut().find(|s| s.slot_type == SlotType::MasterPassword) {
+        if let Some(slot) = self
+            .slots
+            .iter_mut()
+            .find(|s| s.slot_type == SlotType::MasterPassword)
+        {
             slot.encrypted_master_key = encrypted_master_key;
             slot.kdf_params = kdf_params;
         }
@@ -138,7 +154,8 @@ impl KeySlotCollection {
 
     /// 用助记词解锁
     pub fn unlock_with_mnemonic(&self, mnemonic_str: &str) -> Result<[u8; 32], Error> {
-        let mnemonic = mnemonic::parse_mnemonic(mnemonic_str).map_err(|_| Error::InvalidMnemonic)?;
+        let mnemonic =
+            mnemonic::parse_mnemonic(mnemonic_str).map_err(|_| Error::InvalidMnemonic)?;
         let recovery_key = mnemonic::mnemonic_to_key(&mnemonic);
         self.unlock_with_recovery_key(&recovery_key)
     }
@@ -173,22 +190,30 @@ mod tests {
     #[test]
     fn test_create_and_unlock() {
         let collection = KeySlotCollection::new_with_master_password(b"my-password").unwrap();
-        let master_key = collection.unlock_with_master_password(b"my-password").unwrap();
+        let master_key = collection
+            .unlock_with_master_password(b"my-password")
+            .unwrap();
         assert_eq!(master_key.len(), 32);
     }
 
     #[test]
     fn test_wrong_password_fails() {
         let collection = KeySlotCollection::new_with_master_password(b"correct-password").unwrap();
-        assert!(collection.unlock_with_master_password(b"wrong-password").is_err());
+        assert!(collection
+            .unlock_with_master_password(b"wrong-password")
+            .is_err());
     }
 
     #[test]
     fn test_add_recovery_and_unlock() {
         let mut collection = KeySlotCollection::new_with_master_password(b"my-password").unwrap();
-        let master_key = collection.unlock_with_master_password(b"my-password").unwrap();
+        let master_key = collection
+            .unlock_with_master_password(b"my-password")
+            .unwrap();
         let recovery_key = cipher::generate_key();
-        collection.add_recovery_slot(&master_key, &recovery_key).unwrap();
+        collection
+            .add_recovery_slot(&master_key, &recovery_key)
+            .unwrap();
 
         // 用恢复密钥解锁
         let master_key_2 = collection.unlock_with_recovery_key(&recovery_key).unwrap();
@@ -198,14 +223,22 @@ mod tests {
     #[test]
     fn test_change_master_password() {
         let mut collection = KeySlotCollection::new_with_master_password(b"old-password").unwrap();
-        let original_key = collection.unlock_with_master_password(b"old-password").unwrap();
+        let original_key = collection
+            .unlock_with_master_password(b"old-password")
+            .unwrap();
 
-        collection.change_master_password(b"old-password", b"new-password").unwrap();
+        collection
+            .change_master_password(b"old-password", b"new-password")
+            .unwrap();
 
         // 旧密码失败
-        assert!(collection.unlock_with_master_password(b"old-password").is_err());
+        assert!(collection
+            .unlock_with_master_password(b"old-password")
+            .is_err());
         // 新密码成功
-        let new_key = collection.unlock_with_master_password(b"new-password").unwrap();
+        let new_key = collection
+            .unlock_with_master_password(b"new-password")
+            .unwrap();
         // 主密钥 K 不变
         assert_eq!(original_key, new_key);
     }

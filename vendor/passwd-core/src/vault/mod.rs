@@ -1,7 +1,9 @@
-use crate::crypto::keyslot::{KeySlotCollection, Error as KeySlotError};
+use crate::crypto::keyslot::{Error as KeySlotError, KeySlotCollection};
 use crate::crypto::totp::{self, TotpConfig};
 use crate::security;
-use crate::storage::{db::Database, item_repo, category_repo, custom_type_repo, keyslot_repo, totp_repo};
+use crate::storage::{
+    category_repo, custom_type_repo, db::Database, item_repo, keyslot_repo, totp_repo,
+};
 use crate::sync::{self, cloud, cloud::CloudStorage, SyncEngine, SyncStats};
 use lru::LruCache;
 use std::num::NonZeroUsize;
@@ -68,8 +70,14 @@ impl LockedVault {
 
     /// 检查是否已初始化 (有密钥槽)
     pub fn is_initialized(&self) -> bool {
-        let count: i64 = self.db.conn()
-            .query_row("SELECT COUNT(*) FROM key_slots WHERE enabled=1", [], |row| row.get(0))
+        let count: i64 = self
+            .db
+            .conn()
+            .query_row(
+                "SELECT COUNT(*) FROM key_slots WHERE enabled=1",
+                [],
+                |row| row.get(0),
+            )
             .unwrap_or(0);
         count > 0
     }
@@ -77,8 +85,14 @@ impl LockedVault {
     /// 检查是否为空库（items 表无有效记录）
     /// 用于判断是否可以安全覆盖（如卸载残留或错误创建的空库）
     pub fn is_empty_vault(&self) -> Result<bool, VaultError> {
-        let count: i64 = self.db.conn()
-            .query_row("SELECT COUNT(*) FROM items WHERE deleted_at IS NULL", [], |row| row.get(0))
+        let count: i64 = self
+            .db
+            .conn()
+            .query_row(
+                "SELECT COUNT(*) FROM items WHERE deleted_at IS NULL",
+                [],
+                |row| row.get(0),
+            )
             .map_err(VaultError::Db)?;
         Ok(count == 0)
     }
@@ -93,7 +107,8 @@ pub struct NewVault {
 /// 创建新 vault
 pub fn create_vault(path: &Path, master_password: &str) -> Result<NewVault, VaultError> {
     let db = Database::open(path)?;
-    let (collection, mnemonic) = KeySlotCollection::new_with_master_and_recovery(master_password.as_bytes())?;
+    let (collection, mnemonic) =
+        KeySlotCollection::new_with_master_and_recovery(master_password.as_bytes())?;
     keyslot_repo::save_keyslots(db.conn(), &collection)?;
     let master_key = collection.unlock_with_master_password(master_password.as_bytes())?;
     // 记录主密码修改时间到 device_meta
@@ -103,10 +118,7 @@ pub fn create_vault(path: &Path, master_password: &str) -> Result<NewVault, Vaul
     let vault = Vault::with_key(db, master_key);
     seed_system_categories(&vault);
     seed_builtin_custom_types(&vault);
-    Ok(NewVault {
-        vault,
-        mnemonic,
-    })
+    Ok(NewVault { vault, mnemonic })
 }
 
 /// 预置系统分类（is_system=1），仅用于全新创建的 vault
@@ -197,7 +209,14 @@ fn seed_builtin_custom_types(vault: &Vault) {
 
     let builtins: &[(&str, &str, &str, &str, Vec<FieldDef>, i64)] = &[
         ("login", "登录密码", "key-round", "#3b82f6", login_fields, 0),
-        ("api_token", "API Token", "bot", "#8b5cf6", api_token_fields, 1),
+        (
+            "api_token",
+            "API Token",
+            "bot",
+            "#8b5cf6",
+            api_token_fields,
+            1,
+        ),
     ];
 
     for (id, name, icon, color, fields, sort_order) in builtins {
@@ -242,8 +261,12 @@ impl Vault {
             item.id = uuid::Uuid::now_v7().to_string();
         }
         let now = now_ms();
-        if item.created_at == 0 { item.created_at = now; }
-        if item.updated_at == 0 { item.updated_at = now; }
+        if item.created_at == 0 {
+            item.created_at = now;
+        }
+        if item.updated_at == 0 {
+            item.updated_at = now;
+        }
         item_repo::insert_item(self.db.conn(), &item, &self.master_key)?;
         // 写路径同步更新 LRU 缓存
         if let Ok(mut cache) = self.item_cache.lock() {
@@ -346,11 +369,16 @@ impl Vault {
 
     /// 移动条目到指定文件夹（自定义分类），保留其他字段不变。
     /// folder_id 为 None 表示"未归类"。同步：记录 upsert op。
-    pub fn move_item_to_folder(&self, id: &str, folder_id: Option<String>) -> Result<(), VaultError> {
+    pub fn move_item_to_folder(
+        &self,
+        id: &str,
+        folder_id: Option<String>,
+    ) -> Result<(), VaultError> {
         let updated_at = now_ms();
         item_repo::move_item_to_folder(self.db.conn(), id, folder_id, updated_at)?;
         // 同步：记录 upsert op（payload 为条目完整快照）
-        if let Ok(Some(item)) = item_repo::get_item_decrypted(self.db.conn(), id, &self.master_key) {
+        if let Ok(Some(item)) = item_repo::get_item_decrypted(self.db.conn(), id, &self.master_key)
+        {
             // 移动后刷新缓存中的条目快照（folder_id 已变化）
             if let Ok(mut cache) = self.item_cache.lock() {
                 cache.put(item.id.clone(), item.clone());
@@ -364,7 +392,8 @@ impl Vault {
 
     /// 设置条目标签（全量替换）。走 update_item 路径：更新 LRU 缓存 + 记录同步 op。
     pub fn set_item_tags(&self, id: &str, tags: Vec<String>) -> Result<(), VaultError> {
-        let mut item = self.get_item(id)?
+        let mut item = self
+            .get_item(id)?
             .ok_or_else(|| VaultError::ItemNotFound(id.to_string()))?;
         item.tags = Some(tags);
         self.update_item(item)
@@ -377,17 +406,25 @@ impl Vault {
         Ok(repo.list()?)
     }
 
-    pub fn list_custom_types_with_counts(&self) -> Result<Vec<custom_type_repo::CustomTypeWithCount>, VaultError> {
+    pub fn list_custom_types_with_counts(
+        &self,
+    ) -> Result<Vec<custom_type_repo::CustomTypeWithCount>, VaultError> {
         let repo = custom_type_repo::CustomTypeRepo { db: &self.db };
         Ok(repo.list_with_counts()?)
     }
 
-    pub fn get_custom_type(&self, id: &str) -> Result<Option<custom_type_repo::CustomType>, VaultError> {
+    pub fn get_custom_type(
+        &self,
+        id: &str,
+    ) -> Result<Option<custom_type_repo::CustomType>, VaultError> {
         let repo = custom_type_repo::CustomTypeRepo { db: &self.db };
         Ok(repo.get(id)?)
     }
 
-    pub fn create_custom_type(&self, mut ct: custom_type_repo::CustomType) -> Result<custom_type_repo::CustomType, VaultError> {
+    pub fn create_custom_type(
+        &self,
+        mut ct: custom_type_repo::CustomType,
+    ) -> Result<custom_type_repo::CustomType, VaultError> {
         let now = now_ms();
         if ct.id.is_empty() {
             ct.id = format!("ct_{}", uuid::Uuid::now_v7().simple());
@@ -399,7 +436,10 @@ impl Vault {
         Ok(ct)
     }
 
-    pub fn update_custom_type(&self, mut ct: custom_type_repo::CustomType) -> Result<custom_type_repo::CustomType, VaultError> {
+    pub fn update_custom_type(
+        &self,
+        mut ct: custom_type_repo::CustomType,
+    ) -> Result<custom_type_repo::CustomType, VaultError> {
         ct.updated_at = now_ms();
         let repo = custom_type_repo::CustomTypeRepo { db: &self.db };
         repo.update(&ct)?;
@@ -416,12 +456,18 @@ impl Vault {
     /// 快速追加一条备注（免编辑模式，详情页直接输入）。
     /// 追加格式：分隔线 + 时间戳 + 内容。timestamp_label 由前端本地化格式化后传入。
     /// 走 update_item 路径：更新 LRU 缓存 + 记录同步 op。
-    pub fn add_quick_note(&self, id: &str, note: &str, timestamp_label: &str) -> Result<(), VaultError> {
+    pub fn add_quick_note(
+        &self,
+        id: &str,
+        note: &str,
+        timestamp_label: &str,
+    ) -> Result<(), VaultError> {
         let note = note.trim();
         if note.is_empty() {
             return Ok(());
         }
-        let mut item = self.get_item(id)?
+        let mut item = self
+            .get_item(id)?
             .ok_or_else(|| VaultError::ItemNotFound(id.to_string()))?;
         let addition = format!("**{}** {}", timestamp_label, note);
         item.notes = Some(match item.notes {
@@ -515,7 +561,9 @@ impl Vault {
         if let Some(new_parent) = parent_id {
             if let Some(pid) = &new_parent {
                 if pid == &cat.id {
-                    return Err(VaultError::InvalidCategory("不能将分类设为自身的父级".into()));
+                    return Err(VaultError::InvalidCategory(
+                        "不能将分类设为自身的父级".into(),
+                    ));
                 }
                 let parent = category_repo::get_category(self.db.conn(), pid)?
                     .ok_or_else(|| VaultError::InvalidCategory("父分类不存在".into()))?;
@@ -527,7 +575,9 @@ impl Vault {
                 let mut descendants = Vec::new();
                 collect_descendants(&all, &cat.id, &mut descendants);
                 if descendants.iter().any(|d| d == pid) {
-                    return Err(VaultError::InvalidCategory("不能将分类设为自身后代的父级".into()));
+                    return Err(VaultError::InvalidCategory(
+                        "不能将分类设为自身后代的父级".into(),
+                    ));
                 }
             }
             cat.parent_id = new_parent;
@@ -603,7 +653,10 @@ impl Vault {
     fn try_record_category_upsert(&self, cat: &category_repo::Category) {
         let result: Result<(), String> = (|| {
             let engine = self.sync_engine().map_err(|e| e.to_string())?;
-            engine.record_category_upsert(cat).map(|_| ()).map_err(|e| e.to_string())
+            engine
+                .record_category_upsert(cat)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
         })();
         if let Err(e) = result {
             tracing::warn!("failed to record category upsert op: {}", e);
@@ -614,7 +667,10 @@ impl Vault {
     fn try_record_category_delete(&self, cat_id: &str, ts: i64) {
         let result: Result<(), String> = (|| {
             let engine = self.sync_engine().map_err(|e| e.to_string())?;
-            engine.record_category_delete(cat_id, ts).map(|_| ()).map_err(|e| e.to_string())
+            engine
+                .record_category_delete(cat_id, ts)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
         })();
         if let Err(e) = result {
             tracing::warn!("failed to record category delete op: {}", e);
@@ -622,7 +678,11 @@ impl Vault {
     }
 
     /// 修改主密码
-    pub fn change_master_password(&mut self, old_password: &str, new_password: &str) -> Result<(), VaultError> {
+    pub fn change_master_password(
+        &mut self,
+        old_password: &str,
+        new_password: &str,
+    ) -> Result<(), VaultError> {
         let mut collection = keyslot_repo::load_keyslots(self.db.conn())?;
         collection.change_master_password(old_password.as_bytes(), new_password.as_bytes())?;
         keyslot_repo::save_keyslots(self.db.conn(), &collection)?;
@@ -692,8 +752,8 @@ impl Vault {
         let (data, _meta) = storage
             .download(cloud::KEY_SLOTS_PATH)
             .map_err(sync::SyncError::Cloud)?;
-        let collection: KeySlotCollection = serde_json::from_slice(&data)
-            .map_err(sync::SyncError::Json)?;
+        let collection: KeySlotCollection =
+            serde_json::from_slice(&data).map_err(sync::SyncError::Json)?;
         let master_key = collection.unlock_with_master_password(master_password.as_bytes())?;
         Ok(master_key)
     }
@@ -805,8 +865,12 @@ impl Vault {
             entry.id = uuid::Uuid::now_v7().to_string();
         }
         let now = now_ms();
-        if entry.created_at == 0 { entry.created_at = now; }
-        if entry.updated_at == 0 { entry.updated_at = now; }
+        if entry.created_at == 0 {
+            entry.created_at = now;
+        }
+        if entry.updated_at == 0 {
+            entry.updated_at = now;
+        }
         totp_repo::insert_totp(self.db.conn(), &entry, &self.master_key)?;
         Ok(entry.id)
     }
@@ -857,8 +921,8 @@ impl Vault {
             digits: entry.digits,
             period: entry.period,
         };
-        let code = totp::generate_totp(&config, 0)
-            .map_err(|e| VaultError::TotpGen(e.to_string()))?;
+        let code =
+            totp::generate_totp(&config, 0).map_err(|e| VaultError::TotpGen(e.to_string()))?;
         Ok(TotpCodeResult {
             code: code.code,
             remaining_seconds: code.remaining_seconds,
@@ -870,8 +934,8 @@ impl Vault {
 
     /// 解析 otpauth URI 为 TOTP 条目（不存储）
     pub fn parse_totp_uri(uri: &str) -> Result<totp_repo::TotpEntry, VaultError> {
-        let config = totp::parse_otpauth_uri(uri)
-            .map_err(|e| VaultError::TotpGen(e.to_string()))?;
+        let config =
+            totp::parse_otpauth_uri(uri).map_err(|e| VaultError::TotpGen(e.to_string()))?;
         let now = now_ms();
         Ok(totp_repo::TotpEntry {
             id: String::new(),
@@ -943,9 +1007,9 @@ fn migrate_folders_to_tags(vault: &Vault) {
         }
     }
     // 扫描有 folder_id 的有效条目
-    let rows: Vec<(String, String, Option<String>)> = match conn
-        .prepare("SELECT id, folder_id, tags FROM items WHERE deleted_at IS NULL AND folder_id IS NOT NULL")
-    {
+    let rows: Vec<(String, String, Option<String>)> = match conn.prepare(
+        "SELECT id, folder_id, tags FROM items WHERE deleted_at IS NULL AND folder_id IS NOT NULL",
+    ) {
         Ok(mut stmt) => stmt
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
             .map(|rows| rows.filter_map(|r| r.ok()).collect())
@@ -1003,11 +1067,7 @@ fn relax_api_token_provider_required(vault: &Vault) {
 }
 
 /// 收集某分类的所有后代分类 ID（用于删除校验与级联删除）
-fn collect_descendants(
-    all: &[category_repo::Category],
-    parent_id: &str,
-    out: &mut Vec<String>,
-) {
+fn collect_descendants(all: &[category_repo::Category], parent_id: &str, out: &mut Vec<String>) {
     for cat in all {
         if cat.parent_id.as_deref() == Some(parent_id) {
             out.push(cat.id.clone());
@@ -1155,16 +1215,27 @@ mod tests {
         let item = item_repo::Item {
             id: String::new(),
             title: "Test".into(),
-            url: None, username: None,
+            url: None,
+            username: None,
             password: Some("secret".into()),
-            notes: None, totp_secret: None, custom_fields: None,
-            category_id: None, type_id: None, folder_id: None, tags: None, icon: None, favorite: false,
-            created_at: 0, updated_at: 0,
+            notes: None,
+            totp_secret: None,
+            custom_fields: None,
+            category_id: None,
+            type_id: None,
+            folder_id: None,
+            tags: None,
+            icon: None,
+            favorite: false,
+            created_at: 0,
+            updated_at: 0,
         };
         let id = vault.add_item(item).unwrap();
 
         // 改密码
-        vault.change_master_password("old-password", "new-password").unwrap();
+        vault
+            .change_master_password("old-password", "new-password")
+            .unwrap();
 
         // 锁定后用新密码解锁
         let locked = vault.lock();

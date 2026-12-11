@@ -9,7 +9,7 @@
 
 use crate::crypto::totp::{self as totp_crypto, TotpConfig};
 use crate::storage::item_repo::{self, Item};
-use crate::vault::{Vault, LockedVault};
+use crate::vault::{LockedVault, Vault};
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -210,8 +210,12 @@ pub struct GeneratePasswordData {
     pub symbols: bool,
 }
 
-fn default_length() -> usize { 20 }
-fn default_true() -> bool { true }
+fn default_length() -> usize {
+    20
+}
+fn default_true() -> bool {
+    true
+}
 
 // ===== 主消息循环 =====
 
@@ -454,10 +458,18 @@ fn generate_password_local(
     symbols: bool,
 ) -> String {
     let mut pool = String::new();
-    if lowercase { pool.push_str("abcdefghijklmnopqrstuvwxyz"); }
-    if uppercase { pool.push_str("ABCDEFGHIJKLMNOPQRSTUVWXYZ"); }
-    if digits { pool.push_str("0123456789"); }
-    if symbols { pool.push_str("!@#$%^&*()-_=+[]{}"); }
+    if lowercase {
+        pool.push_str("abcdefghijklmnopqrstuvwxyz");
+    }
+    if uppercase {
+        pool.push_str("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    }
+    if digits {
+        pool.push_str("0123456789");
+    }
+    if symbols {
+        pool.push_str("!@#$%^&*()-_=+[]{}");
+    }
     if pool.is_empty() {
         pool.push_str("abcdefghijklmnopqrstuvwxyz");
     }
@@ -559,7 +571,19 @@ fn handle_get_totp(msg: &IncomingMessage, state: &NmState) -> OutgoingMessage {
         None => {
             // 没找到：返回 available=false（不是错误）
             let mut out = OutgoingMessage::ok(&msg.msg_id);
-            out.data = Some(serde_json::to_value(TotpResponse { available: false, code: None, remaining_seconds: None, period: None, digits: None, item_id: None, issuer: None, account: None }).unwrap());
+            out.data = Some(
+                serde_json::to_value(TotpResponse {
+                    available: false,
+                    code: None,
+                    remaining_seconds: None,
+                    period: None,
+                    digits: None,
+                    item_id: None,
+                    issuer: None,
+                    account: None,
+                })
+                .unwrap(),
+            );
             return out;
         }
     };
@@ -568,7 +592,19 @@ fn handle_get_totp(msg: &IncomingMessage, state: &NmState) -> OutgoingMessage {
         Some(s) => s.clone(),
         None => {
             let mut out = OutgoingMessage::ok(&msg.msg_id);
-            out.data = Some(serde_json::to_value(TotpResponse { available: false, code: None, remaining_seconds: None, period: None, digits: None, item_id: None, issuer: None, account: None }).unwrap());
+            out.data = Some(
+                serde_json::to_value(TotpResponse {
+                    available: false,
+                    code: None,
+                    remaining_seconds: None,
+                    period: None,
+                    digits: None,
+                    item_id: None,
+                    issuer: None,
+                    account: None,
+                })
+                .unwrap(),
+            );
             return out;
         }
     };
@@ -662,7 +698,11 @@ fn handle_has_mfa(msg: &IncomingMessage, state: &NmState) -> OutgoingMessage {
 
     let has_mfa = items.iter().any(|i| i.totp_enabled);
     let count = items.iter().filter(|i| i.totp_enabled).count();
-    let resp = HasMfaResponse { has_mfa, count, items };
+    let resp = HasMfaResponse {
+        has_mfa,
+        count,
+        items,
+    };
     let mut out = OutgoingMessage::ok(&msg.msg_id);
     out.data = Some(serde_json::to_value(resp).unwrap());
     out

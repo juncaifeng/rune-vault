@@ -116,7 +116,9 @@ fn main() {
             println!(
                 "fetched: {host} {} bytes (decoded={}) -> {}",
                 bytes.len(),
-                favicon::decode(&bytes).map(|(w, h, _)| format!("{w}x{h}")).unwrap_or_else(|| "no".into()),
+                favicon::decode(&bytes)
+                    .map(|(w, h, _)| format!("{w}x{h}"))
+                    .unwrap_or_else(|| "no".into()),
                 target.display()
             );
         }
@@ -139,12 +141,11 @@ fn main() {
                 eprintln!("用法: devtool order|titles <主密码>");
                 std::process::exit(2);
             };
-            let vault = match LockedVault::open(&path)
-                .and_then(|l| l.unlock_with_password(password))
-            {
-                Ok(v) => v,
-                Err(e) => fail("解锁失败", e),
-            };
+            let vault =
+                match LockedVault::open(&path).and_then(|l| l.unlock_with_password(password)) {
+                    Ok(v) => v,
+                    Err(e) => fail("解锁失败", e),
+                };
             let names: Vec<String> = if args[1] == "order" {
                 vault
                     .list_categories()
@@ -164,20 +165,18 @@ fn main() {
             println!("{}", names.join("|"));
         }
         Some("write-interaction") => {
-            let (Some(password), Some(out), Some(mode)) =
-                (args.get(2), args.get(3), args.get(4))
+            let (Some(password), Some(out), Some(mode)) = (args.get(2), args.get(3), args.get(4))
             else {
                 eprintln!("用法: devtool write-interaction <主密码> <out.json> <drag|menu|edit|delete|ask|ask-cancel>");
                 std::process::exit(2);
             };
             use serde_json::json;
             let mut events: Vec<serde_json::Value> = Vec::new();
-            let vault = match LockedVault::open(&path)
-                .and_then(|l| l.unlock_with_password(password))
-            {
-                Ok(v) => v,
-                Err(e) => fail("解锁失败", e),
-            };
+            let vault =
+                match LockedVault::open(&path).and_then(|l| l.unlock_with_password(password)) {
+                    Ok(v) => v,
+                    Err(e) => fail("解锁失败", e),
+                };
             let pick_item = || {
                 vault
                     .list_items()

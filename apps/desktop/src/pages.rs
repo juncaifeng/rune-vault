@@ -1,6 +1,6 @@
 //! 页面：初始化、解锁、列表/详情、条目编辑器。
 use rune::tok::{self, type_, Theme};
-use rune::{El, PointerPress, ScrollSpec, Tx, col, el, row, text};
+use rune::{col, el, row, text, El, PointerPress, ScrollSpec, Tx};
 use rune_kit::{Button, ButtonSize, ButtonVariant, Field, Kit, Markdown, TextArea, TextInput};
 
 use passwd_core::storage::item_repo::Item;
@@ -12,7 +12,11 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
         .h(40.0)
         .gap(8.0)
         .center_y()
-        .child(el().size(22.0, 22.0).radius(6.0).fill(tok::accent(0, false)))
+        .child(
+            el().size(22.0, 22.0)
+                .radius(6.0)
+                .fill(tok::accent(0, false)),
+        )
         .child(text("Passwd").font(type_::BODY).color(t.text));
 
     // 导航、分类、标签全部放进可滚动区域：窗口矮时标签再多也不会被裁掉。
@@ -46,7 +50,11 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                 .gap(6.0)
                 .center_y()
                 .radius(6.0)
-                .fill(if active || dragging { t.control_off } else { t.card })
+                .fill(if active || dragging {
+                    t.control_off
+                } else {
+                    t.card
+                })
                 .hover(t.press)
                 .press(t.control_off)
                 .cursor(rune::Cursor::Pointer)
@@ -59,13 +67,14 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                 });
             // 系统分类不可重排/删除；自定义分类可拖拽换位、可删除。
             if !cat.is_system {
-                row_el = row_el.on_drag(move |s: &mut State, d: &mut rune::Drag, _tx: &mut Tx| {
-                    match d.phase {
-                        rune::Phase::Down => s.begin_cat_drag(drag_id.clone()),
-                        rune::Phase::Move => s.drag_cat(d.dy),
-                        rune::Phase::Up => s.end_cat_drag(d.cancelled()),
-                    }
-                });
+                row_el =
+                    row_el.on_drag(
+                        move |s: &mut State, d: &mut rune::Drag, _tx: &mut Tx| match d.phase {
+                            rune::Phase::Down => s.begin_cat_drag(drag_id.clone()),
+                            rune::Phase::Move => s.drag_cat(d.dy),
+                            rune::Phase::Up => s.end_cat_drag(d.cancelled()),
+                        },
+                    );
             }
             let mut row_el = row_el.child(
                 text(cat.name.as_str())
@@ -95,7 +104,11 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                         .on_edit(|s: &mut State| &mut s.new_category_edit)
                         .build(k),
                 )
-                .child(Button::new("添加").on_press(|s: &mut State| s.add_category()).build(k)),
+                .child(
+                    Button::new("添加")
+                        .on_press(|s: &mut State| s.add_category())
+                        .build(k),
+                ),
         );
     }
     if !s.tags.is_empty() {
@@ -190,7 +203,11 @@ pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
             col()
                 .center()
                 .gap(8.0)
-                .child(el().size(52.0, 52.0).radius(13.0).fill(tok::accent(0, false)))
+                .child(
+                    el().size(52.0, 52.0)
+                        .radius(13.0)
+                        .fill(tok::accent(0, false)),
+                )
                 .child(text("创建 Passwd 密码库").font(type_::TITLE).color(t.text))
                 .child(
                     text("主密码只保存在你的记忆里，忘记后可用恢复助记词解锁")
@@ -206,8 +223,7 @@ pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
                     .color(t.text_secondary),
             )
             .child(
-                el()
-                    .w_full()
+                el().w_full()
                     .padding(12.0)
                     .radius(8.0)
                     .fill(t.control_off)
@@ -254,7 +270,11 @@ pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
                     .key("setup-create"),
             );
     }
-    card = card.child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
+    card = card.child(
+        text(s.status.as_str())
+            .font(type_::LABEL)
+            .color(t.text_secondary),
+    );
     col().w_full().h_full().center().fill(t.bg).child(card)
 }
 
@@ -270,12 +290,20 @@ pub fn unlock_page(s: &State, t: Theme, k: &Kit) -> El {
             col()
                 .center()
                 .gap(8.0)
-                .child(el().size(52.0, 52.0).radius(13.0).fill(tok::accent(0, false)))
+                .child(
+                    el().size(52.0, 52.0)
+                        .radius(13.0)
+                        .fill(tok::accent(0, false)),
+                )
                 .child(text("Passwd").font(type_::TITLE).color(t.text))
                 .child(
-                    text(if s.use_mnemonic { "使用恢复助记词解锁" } else { "本地优先的密码管理器" })
-                        .font(type_::LABEL)
-                        .color(t.text_secondary),
+                    text(if s.use_mnemonic {
+                        "使用恢复助记词解锁"
+                    } else {
+                        "本地优先的密码管理器"
+                    })
+                    .font(type_::LABEL)
+                    .color(t.text_secondary),
                 ),
         );
     if s.use_mnemonic {
@@ -306,9 +334,13 @@ pub fn unlock_page(s: &State, t: Theme, k: &Kit) -> El {
             row()
                 .gap(8.0)
                 .child(
-                    Button::new(if s.use_mnemonic { "改用主密码" } else { "用助记词解锁" })
-                        .on_press(|s: &mut State| s.use_mnemonic = !s.use_mnemonic)
-                        .build(k),
+                    Button::new(if s.use_mnemonic {
+                        "改用主密码"
+                    } else {
+                        "用助记词解锁"
+                    })
+                    .on_press(|s: &mut State| s.use_mnemonic = !s.use_mnemonic)
+                    .build(k),
                 )
                 .child(
                     Button::new("从云端恢复")
@@ -316,7 +348,11 @@ pub fn unlock_page(s: &State, t: Theme, k: &Kit) -> El {
                         .build(k),
                 ),
         )
-        .child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
+        .child(
+            text(s.status.as_str())
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        );
     col().w_full().h_full().center().fill(t.bg).child(card)
 }
 
@@ -336,8 +372,7 @@ fn visible_items(s: &State) -> Vec<&passwd_core::storage::item_repo::ItemSummary
                 && s.category_filter.as_deref().map_or(true, |c| {
                     i.category_id.as_deref() == Some(c) || i.type_id.as_deref() == Some(c)
                 })
-                && s
-                    .tag_filter
+                && s.tag_filter
                     .as_deref()
                     .map_or(true, |tg| i.tags.iter().any(|x| x == tg))
         })
@@ -365,8 +400,16 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                         .on_edit(|s: &mut State| &mut s.search_edit)
                         .build(k),
                 )
-                .child(Button::new("新建").on_press(|s: &mut State| s.start_new_item()).build(k))
-                .child(Button::new("重读").on_press(|s: &mut State| s.refresh()).build(k)),
+                .child(
+                    Button::new("新建")
+                        .on_press(|s: &mut State| s.start_new_item())
+                        .build(k),
+                )
+                .child(
+                    Button::new("重读")
+                        .on_press(|s: &mut State| s.refresh())
+                        .build(k),
+                ),
         )
         // 状态可能很长（例如「已在浏览器打开 https://…」），换行而不是被裁掉。
         .child(
@@ -383,7 +426,11 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
     let draft = s.editor.as_ref().filter(|e| e.id.is_none());
     if let Some(draft) = draft {
         let title = draft.title.text.trim();
-        let title = if title.is_empty() { "新建条目" } else { title };
+        let title = if title.is_empty() {
+            "新建条目"
+        } else {
+            title
+        };
         list = list.child(
             row()
                 .key("item-draft")
@@ -551,7 +598,11 @@ fn fmt_time(ts: i64) -> String {
     if ts <= 0 {
         return "未知".to_string();
     }
-    let ms = if ts > 1_000_000_000_000 { ts } else { ts * 1000 };
+    let ms = if ts > 1_000_000_000_000 {
+        ts
+    } else {
+        ts * 1000
+    };
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
@@ -645,13 +696,7 @@ fn v2_open(url: String, key: String, k: &Kit) -> El {
 }
 
 /// 小号密码复制：30 秒后自动清空。
-fn v2_copy_secret(
-    s: &State,
-    password: Option<String>,
-    label: &str,
-    key: String,
-    k: &Kit,
-) -> El {
+fn v2_copy_secret(s: &State, password: Option<String>, label: &str, key: String, k: &Kit) -> El {
     let copied = s.copied_key.as_deref() == Some(key.as_str());
     let key_set = key.clone();
     Button::new(if copied {
@@ -665,14 +710,16 @@ fn v2_copy_secret(
     } else {
         ButtonVariant::Ghost
     })
-    .on_press_tx(move |s: &mut State, tx: &mut Tx| match password.as_deref() {
-        Some(p) if !p.is_empty() => {
-            let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
-            s.status = "已复制，30 秒后自动清空剪贴板".to_string();
-            s.copied_key = Some(key_set.clone());
-        }
-        _ => s.status = "该条目没有密码".to_string(),
-    })
+    .on_press_tx(
+        move |s: &mut State, tx: &mut Tx| match password.as_deref() {
+            Some(p) if !p.is_empty() => {
+                let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
+                s.status = "已复制，30 秒后自动清空剪贴板".to_string();
+                s.copied_key = Some(key_set.clone());
+            }
+            _ => s.status = "该条目没有密码".to_string(),
+        },
+    )
     .build(k)
     .key(key)
 }
@@ -739,10 +786,7 @@ fn v2_badge(label: &str, t: Theme) -> El {
 
 /// 详情页头部：图标、标题、类型副标题、主操作、收藏星标。
 fn v2_header(s: &State, item: &Item, is_token: bool, type_name: &str, t: Theme, k: &Kit) -> El {
-    let host = item
-        .url
-        .as_deref()
-        .and_then(crate::favicon::host_key);
+    let host = item.url.as_deref().and_then(crate::favicon::host_key);
     let favicon = host.as_ref().and_then(|h| s.favicons.get(h)).cloned();
     let initial = if is_token {
         "AI".to_string()
@@ -787,39 +831,39 @@ fn v2_header(s: &State, item: &Item, is_token: bool, type_name: &str, t: Theme, 
         type_name.to_string()
     };
 
-    let copy_label = if is_token { "复制 API Key" } else { "复制密码" };
+    let copy_label = if is_token {
+        "复制 API Key"
+    } else {
+        "复制密码"
+    };
     let primary_copied = s.copied_key.as_deref() == Some("detail-copy-primary");
     let copy_primary = Button::new(if primary_copied {
         "已复制 ✓"
     } else {
         copy_label
     })
-        .variant(ButtonVariant::Submit)
-        .on_press_tx({
-            let pw = item.password.clone();
-            move |s: &mut State, tx: &mut Tx| match pw.as_deref() {
-                Some(p) if !p.is_empty() => {
-                    let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
-                    s.status = "已复制，30 秒后自动清空剪贴板".to_string();
-                    s.copied_key = Some("detail-copy-primary".to_string());
-                }
-                _ => s.status = "该条目没有密码".to_string(),
+    .variant(ButtonVariant::Submit)
+    .on_press_tx({
+        let pw = item.password.clone();
+        move |s: &mut State, tx: &mut Tx| match pw.as_deref() {
+            Some(p) if !p.is_empty() => {
+                let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
+                s.status = "已复制，30 秒后自动清空剪贴板".to_string();
+                s.copied_key = Some("detail-copy-primary".to_string());
             }
-        })
-        .build(k)
-        .key("detail-copy-primary");
+            _ => s.status = "该条目没有密码".to_string(),
+        }
+    })
+    .build(k)
+    .key("detail-copy-primary");
 
-    let mut actions = row()
-        .gap(8.0)
-        .center_y()
-        .child(copy_primary)
-        .child(
-            Button::new("编辑")
-                .variant(ButtonVariant::Ghost)
-                .on_press(|s: &mut State| s.edit_selected())
-                .build(k)
-                .key("detail-edit"),
-        );
+    let mut actions = row().gap(8.0).center_y().child(copy_primary).child(
+        Button::new("编辑")
+            .variant(ButtonVariant::Ghost)
+            .on_press(|s: &mut State| s.edit_selected())
+            .build(k)
+            .key("detail-edit"),
+    );
     if let Some(url) = item.url.clone().filter(|u| !u.is_empty()) {
         actions = actions.child(
             Button::new("在浏览器中打开")
@@ -922,11 +966,7 @@ fn v2_protected_note(s: &State, i: usize, content: &str, revealed: bool, t: Them
         .gap(6.0)
         .center_y()
         .fill(t.control_off)
-        .child(
-            text("🛡")
-                .font(type_::LABEL)
-                .color(tok::accent(0, false)),
-        )
+        .child(text("🛡").font(type_::LABEL).color(tok::accent(0, false)))
         .child(
             text(shown)
                 .font(type_::BODY)
@@ -985,7 +1025,12 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     } else {
                         provider
                     };
-                    sec = sec.child(v2_field_inline("服务商", v2_badge(&label, t), Vec::new(), t));
+                    sec = sec.child(v2_field_inline(
+                        "服务商",
+                        v2_badge(&label, t),
+                        Vec::new(),
+                        t,
+                    ));
                 }
                 if let Some(pw) = item.password.clone().filter(|p| !p.is_empty()) {
                     let shown = if s.detail_reveal {
@@ -1004,7 +1049,13 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         shown,
                         vec![
                             reveal,
-                            v2_copy_secret(s, item.password.clone(), "复制 Key", "detail-copy-key".into(), k),
+                            v2_copy_secret(
+                                s,
+                                item.password.clone(),
+                                "复制 Key",
+                                "detail-copy-key".into(),
+                                k,
+                            ),
                         ],
                         t,
                     ));
@@ -1073,21 +1124,38 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         shown,
                         vec![
                             reveal,
-                            v2_copy_secret(s, item.password.clone(), "复制", "detail-copy-pw".into(), k),
+                            v2_copy_secret(
+                                s,
+                                item.password.clone(),
+                                "复制",
+                                "detail-copy-pw".into(),
+                                k,
+                            ),
                         ],
                         t,
                     ));
                 }
                 sec = sec.child(v2_field(
                     "一次性验证码",
-                    v2_muted(if item.totp_secret.is_some() { "已设置" } else { "未设置" }, t),
+                    v2_muted(
+                        if item.totp_secret.is_some() {
+                            "已设置"
+                        } else {
+                            "未设置"
+                        },
+                        t,
+                    ),
                     vec![{
-                        Button::new(if item.totp_secret.is_some() { "查看" } else { "设置" })
-                            .size(ButtonSize::Small)
-                            .variant(ButtonVariant::Ghost)
-                            .on_press(|s: &mut State| s.edit_selected())
-                            .build(k)
-                            .key("detail-totp")
+                        Button::new(if item.totp_secret.is_some() {
+                            "查看"
+                        } else {
+                            "设置"
+                        })
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Ghost)
+                        .on_press(|s: &mut State| s.edit_selected())
+                        .build(k)
+                        .key("detail-totp")
                     }],
                     t,
                 ));
@@ -1258,17 +1326,14 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         .build(k),
                 )
                 .child(
-                    row()
-                        .w_full()
-                        .child(el().grow(1.0))
-                        .child(
-                            Button::new("追加")
-                                .size(ButtonSize::Small)
-                                .variant(ButtonVariant::Submit)
-                                .on_press(|s: &mut State| s.append_note())
-                                .build(k)
-                                .key("detail-append-note"),
-                        ),
+                    row().w_full().child(el().grow(1.0)).child(
+                        Button::new("追加")
+                            .size(ButtonSize::Small)
+                            .variant(ButtonVariant::Submit)
+                            .on_press(|s: &mut State| s.append_note())
+                            .build(k)
+                            .key("detail-append-note"),
+                    ),
                 );
 
             // —— 元数据 / 删除 ——
@@ -1305,16 +1370,11 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                 .child(meta);
             pane
         }
-        None => col()
-            .w_full()
-            .h_full()
-            .center()
-            .fill(t.card)
-            .child(
-                text("选择左侧条目查看详情")
-                    .font(type_::LABEL)
-                    .color(t.text_secondary),
-            ),
+        None => col().w_full().h_full().center().fill(t.card).child(
+            text("选择左侧条目查看详情")
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        ),
     };
     col()
         .grow(1.0)
@@ -1337,9 +1397,13 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
         .center_y()
         .fill(t.card)
         .child(
-            text(if edit.id.is_some() { "编辑条目" } else { "新建条目" })
-                .font(type_::TITLE)
-                .color(t.text),
+            text(if edit.id.is_some() {
+                "编辑条目"
+            } else {
+                "新建条目"
+            })
+            .font(type_::TITLE)
+            .color(t.text),
         )
         .child(
             text("带 * 为必填")
@@ -1363,15 +1427,18 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
         );
 
     let mut form = col().w_full().padding(24.0).gap(12.0);
-    form = form
-        .child(text("类型").font(type_::LABEL).color(t.text_secondary));
+    form = form.child(text("类型").font(type_::LABEL).color(t.text_secondary));
 
     // 类型选择器：内置 login + 所有自定义类型。
     let mut type_row = row().gap(8.0);
     type_row = type_row.child(
-        Button::new(if is_login { "登录密码 ✓" } else { "登录密码" })
-            .on_press(|s: &mut State| s.set_editor_type(None))
-            .build(k),
+        Button::new(if is_login {
+            "登录密码 ✓"
+        } else {
+            "登录密码"
+        })
+        .on_press(|s: &mut State| s.set_editor_type(None))
+        .build(k),
     );
     for ct in &s.types {
         if ct.custom_type.id == "login" {
@@ -1381,13 +1448,9 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
         let name = ct.custom_type.name.clone();
         let active = edit.type_id.as_deref() == Some(id.as_str());
         type_row = type_row.child(
-            Button::new(if active {
-                format!("{name} ✓")
-            } else {
-                name
-            })
-            .on_press(move |s: &mut State| s.set_editor_type(Some(id.clone())))
-            .build(k),
+            Button::new(if active { format!("{name} ✓") } else { name })
+                .on_press(move |s: &mut State| s.set_editor_type(Some(id.clone())))
+                .build(k),
         );
     }
     form = form.child(type_row);
@@ -1438,9 +1501,8 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
             }
             let shown = edit.revealed.get(i).copied().unwrap_or(false);
 
-            let mut input = TextInput::new(value).on_edit(move |s: &mut State| {
-                &mut s.editor.as_mut().expect("editor").custom[i].1
-            });
+            let mut input = TextInput::new(value)
+                .on_edit(move |s: &mut State| &mut s.editor.as_mut().expect("editor").custom[i].1);
             if protected {
                 input = input.secure().revealed(shown);
             }
@@ -1538,11 +1600,7 @@ pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
                         .child(text("P").font(type_::LABEL).color(t.text)),
                 ),
         )
-        .child(
-            text("Passwd")
-                .font(type_::LABEL)
-                .color(t.text_secondary),
-        )
+        .child(text("Passwd").font(type_::LABEL).color(t.text_secondary))
         .child(el().grow(1.0))
         .child(
             Button::new("锁定")
@@ -1552,8 +1610,8 @@ pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
                 .build(k)
                 .key("win-lock"),
         )
-        // 最小化 / 最大化 / 关闭沿用系统标题栏：Rune 的自绘窗口操作在这台
-        // 双显卡机器上会触发 GPU surface 重建错误，保留系统按钮更稳。
+    // 最小化 / 最大化 / 关闭沿用系统标题栏：Rune 的自绘窗口操作在这台
+    // 双显卡机器上会触发 GPU surface 重建错误，保留系统按钮更稳。
 }
 /// 关闭确认层（ask 模式）。
 pub fn confirm_close_view(s: &State, t: Theme, k: &Kit) -> El {
@@ -1618,10 +1676,6 @@ fn field<'a>(
 ) -> El {
     Field::new()
         .label(label)
-        .control(
-            TextInput::new(edit)
-                .on_edit(get)
-                .build(k),
-        )
+        .control(TextInput::new(edit).on_edit(get).build(k))
         .build(k)
 }

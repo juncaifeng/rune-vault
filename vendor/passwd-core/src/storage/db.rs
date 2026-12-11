@@ -1,6 +1,6 @@
-use rusqlite::{Connection};
-use std::path::Path;
 use crate::storage::schema;
+use rusqlite::Connection;
+use std::path::Path;
 
 pub struct Database {
     conn: Connection,
@@ -70,7 +70,10 @@ fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
             conn.execute("ALTER TABLE categories ADD COLUMN parent_id TEXT", [])?;
         }
         if !column_exists(conn, "categories", "is_system")? {
-            conn.execute("ALTER TABLE categories ADD COLUMN is_system INTEGER DEFAULT 0", [])?;
+            conn.execute(
+                "ALTER TABLE categories ADD COLUMN is_system INTEGER DEFAULT 0",
+                [],
+            )?;
         }
     }
 
@@ -98,7 +101,10 @@ fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
             conn.execute("ALTER TABLE items ADD COLUMN icon TEXT", [])?;
         }
         if !column_exists(conn, "items", "favorite")? {
-            conn.execute("ALTER TABLE items ADD COLUMN favorite INTEGER DEFAULT 0", [])?;
+            conn.execute(
+                "ALTER TABLE items ADD COLUMN favorite INTEGER DEFAULT 0",
+                [],
+            )?;
         }
         if !column_exists(conn, "items", "deleted_at")? {
             conn.execute("ALTER TABLE items ADD COLUMN deleted_at INTEGER", [])?;
@@ -149,7 +155,8 @@ mod tests {
     fn test_open_in_memory() {
         let db = Database::in_memory().unwrap();
         // 验证表存在
-        let count: i64 = db.conn()
+        let count: i64 = db
+            .conn()
             .query_row("SELECT COUNT(*) FROM items", [], |row| row.get(0))
             .unwrap();
         assert_eq!(count, 0);
@@ -159,7 +166,8 @@ mod tests {
     fn test_open_file() {
         let path = std::env::temp_dir().join("passwd_test.db");
         let db = Database::open(&path).unwrap();
-        let count: i64 = db.conn()
+        let count: i64 = db
+            .conn()
             .query_row("SELECT COUNT(*) FROM categories", [], |row| row.get(0))
             .unwrap();
         assert_eq!(count, 0);
@@ -190,12 +198,14 @@ mod tests {
                     timestamp    INTEGER NOT NULL,
                     device_id    TEXT NOT NULL
                 );"#,
-            ).unwrap();
+            )
+            .unwrap();
             conn.execute(
                 "INSERT INTO op_log (op_id, op_type, target_type, target_id, timestamp, device_id)
                  VALUES ('test-1', 'upsert', 'item', 'item-1', 1000, 'dev-1')",
                 [],
-            ).unwrap();
+            )
+            .unwrap();
         }
 
         // 2. 用 Database::open 打开（会触发 migrate）
@@ -207,12 +217,36 @@ mod tests {
         assert!(column_exists(db.conn(), "op_log", "synced").unwrap());
 
         // 4. 验证旧数据仍在，且能用包含 payload 的查询语句读取
-        let row: (i64, String, String, String, String, i64, String, Option<Vec<u8>>, Option<String>, i32) = {
+        let row: (
+            i64,
+            String,
+            String,
+            String,
+            String,
+            i64,
+            String,
+            Option<Vec<u8>>,
+            Option<String>,
+            i32,
+        ) = {
             let mut stmt = db.conn()
                 .prepare("SELECT seq, op_id, op_type, target_type, target_id, timestamp, device_id, payload, payload_hash, synced FROM op_log WHERE op_id = 'test-1'")
                 .unwrap();
-            stmt.query_row([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?)))
-                .unwrap()
+            stmt.query_row([], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
+                    r.get(8)?,
+                    r.get(9)?,
+                ))
+            })
+            .unwrap()
         };
         assert_eq!(row.1, "test-1");
         assert_eq!(row.9, 0); // synced 默认值 0

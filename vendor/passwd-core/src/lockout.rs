@@ -169,11 +169,18 @@ pub fn lockout_secs_for_level(level: u32) -> u64 {
 
 /// 查询锁定状态（不修改）
 /// `protection_enabled` 来自 device_meta 的 brute_force_protection 设置（"1"=true）
-pub fn get_status(vault_path: &Path, protection_enabled: bool) -> Result<LockoutStatus, LockoutError> {
+pub fn get_status(
+    vault_path: &Path,
+    protection_enabled: bool,
+) -> Result<LockoutStatus, LockoutError> {
     let state = load(vault_path)?;
     let now = now_ms();
     let locked = state.lockout_until_ms > now;
-    let remaining_ms = if locked { state.lockout_until_ms - now } else { 0 };
+    let remaining_ms = if locked {
+        state.lockout_until_ms - now
+    } else {
+        0
+    };
 
     // 下次失败会触发的锁定等级和时长
     // 若当前已锁定，下次失败（理论上不可能发生，因为锁定期间拒绝尝试）不影响

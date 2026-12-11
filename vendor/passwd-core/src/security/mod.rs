@@ -394,16 +394,22 @@ fn audit_master_password(conn: &rusqlite::Connection) -> Result<MasterPasswordIn
     // 强度未知（主密码明文不存储，无法直接评估）
     // 但可以根据是否很久没改给出建议
     let (strength, recommendation) = match days_since_change {
-        None => ("unknown", "未记录主密码修改时间，建议立即设置并定期更换".to_string()),
-        Some(days) if days >= MASTER_PASSWORD_STALE_DAYS * 2 => {
-            ("weak", format!("主密码已 {} 天未修改，强烈建议立即更换", days))
-        }
-        Some(days) if days >= MASTER_PASSWORD_STALE_DAYS => {
-            ("medium", format!("主密码已 {} 天未修改，建议尽快更换", days))
-        }
-        Some(days) => {
-            ("strong", format!("主密码最近 {} 天内修改过，状态良好", days))
-        }
+        None => (
+            "unknown",
+            "未记录主密码修改时间，建议立即设置并定期更换".to_string(),
+        ),
+        Some(days) if days >= MASTER_PASSWORD_STALE_DAYS * 2 => (
+            "weak",
+            format!("主密码已 {} 天未修改，强烈建议立即更换", days),
+        ),
+        Some(days) if days >= MASTER_PASSWORD_STALE_DAYS => (
+            "medium",
+            format!("主密码已 {} 天未修改，建议尽快更换", days),
+        ),
+        Some(days) => (
+            "strong",
+            format!("主密码最近 {} 天内修改过，状态良好", days),
+        ),
     };
 
     Ok(MasterPasswordInfo {
@@ -543,8 +549,18 @@ pub fn analyze_password(password: &str) -> Vec<String> {
 /// 键盘序列检测
 fn is_keyboard_sequence(password: &str) -> bool {
     let patterns = [
-        "qwerty", "asdf", "zxcv", "qaz", "wsx", "edc",
-        "1qaz", "2wsx", "3edc", "qwertyuiop", "asdfghjkl", "zxcvbnm",
+        "qwerty",
+        "asdf",
+        "zxcv",
+        "qaz",
+        "wsx",
+        "edc",
+        "1qaz",
+        "2wsx",
+        "3edc",
+        "qwertyuiop",
+        "asdfghjkl",
+        "zxcvbnm",
     ];
     let lower = password.to_lowercase();
     patterns.iter().any(|p| lower.contains(p))
@@ -637,7 +653,12 @@ fn calculate_score(
         _ => 0.0,
     };
 
-    let score = 50.0 + entropy_score - weak_penalty - reused_penalty - old_penalty - no_mfa_penalty - master_penalty;
+    let score = 50.0 + entropy_score
+        - weak_penalty
+        - reused_penalty
+        - old_penalty
+        - no_mfa_penalty
+        - master_penalty;
     score.max(0.0).min(100.0) as u32
 }
 
@@ -689,16 +710,56 @@ pub fn get_device_meta(conn: &rusqlite::Connection, key: &str) -> Result<Option<
 
 /// 常见密码字典（top 50，基于公开泄露数据）
 const COMMON_PASSWORDS: &[&str] = &[
-    "123456", "password", "12345678", "qwerty", "123456789",
-    "12345", "1234", "111111", "1234567", "dragon",
-    "123123", "baseball", "abc123", "football", "monkey",
-    "letmein", "696969", "shadow", "master", "666666",
-    "qwertyuiop", "123321", "mustang", "1234567890", "michael",
-    "654321", "superman", "1qaz2wsx", "7777777", "121212",
-    "000000", "qazwsx", "123qwe", "killer", "trustno1",
-    "jordan", "jennifer", "zxcvbnm", "asdfgh", "hunter",
-    "buster", "soccer", "harley", "batman", "andrew",
-    "tigger", "sunshine", "iloveyou", "2000", "charlie",
+    "123456",
+    "password",
+    "12345678",
+    "qwerty",
+    "123456789",
+    "12345",
+    "1234",
+    "111111",
+    "1234567",
+    "dragon",
+    "123123",
+    "baseball",
+    "abc123",
+    "football",
+    "monkey",
+    "letmein",
+    "696969",
+    "shadow",
+    "master",
+    "666666",
+    "qwertyuiop",
+    "123321",
+    "mustang",
+    "1234567890",
+    "michael",
+    "654321",
+    "superman",
+    "1qaz2wsx",
+    "7777777",
+    "121212",
+    "000000",
+    "qazwsx",
+    "123qwe",
+    "killer",
+    "trustno1",
+    "jordan",
+    "jennifer",
+    "zxcvbnm",
+    "asdfgh",
+    "hunter",
+    "buster",
+    "soccer",
+    "harley",
+    "batman",
+    "andrew",
+    "tigger",
+    "sunshine",
+    "iloveyou",
+    "2000",
+    "charlie",
 ];
 
 #[derive(Debug, thiserror::Error)]
